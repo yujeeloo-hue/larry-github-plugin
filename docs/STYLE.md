@@ -13,14 +13,11 @@
 - Icons strictly from `@primer/octicons` (mark-github, repo, git-branch, cpu/server for runners, graph for stats, check-circle/x-circle for status).
 - GitHub-like layout: bordered cards with 10% stroke, neutral canvas, blue accent buttons, muted metadata rows, status dot chips.
 - Login box mirrors github.com/login: both action buttons at 40px height, 14px/500 label, 6px radius, `0 16px` horizontal padding; no extra explanatory rows (e.g. scopes hint) inside the login box — keep only the buttons plus the short footer note.
-- Dual light/dark themes (`data-theme` on `<html>` + `color-scheme: light dark`), header control toggles and persists the choice (demo) or follows host context (real pane).
+- Dual light/dark themes (`data-theme` on `<html>`), zh/en i18n via dictionaries only.
 
-## Interaction
-- Render-all-from-state pattern in the pane (gmail style); escape external links via `ui/open-link`.
-- Demo prototype is controllable via the host's demo-params message (`jellybot-demo-params`, fields `theme`, `width`, `lang`) and a header-level 中/EN pill toggle; `state.theme` and `state.lang` persist in `localStorage` so reloads keep both.
-- Real pane syncs theme/lang from host context (`ui/initialize`, `host-context-changed`).
-- Runners are org or repo scoped only (GitHub has no personal runners API); repo stats truncate to the 30 most recently pushed repos (`truncated: true`).
-
-## i18n
-- `STR.zh` / `STR.en` dictionaries + `t(key, params)`, `tn(n, oneKey, manyKey)`, `L({zh, en})` helpers; localized month names, relative timestamps and chart labels; every visible string (titles, toasts, aria labels, keyboard-handler messages) goes through the helpers — no hardcoded copy.
-- Key parity between zh/en is asserted by a test; English-only plural `.one` forms are allowed (zh is invariant).
+## Plugin logo (assets/logo.svg)
+- Just the GitHub round mark: `#24292f` disc at `r=128` touching all four edges of the 256 viewBox, transparent outside the disc, no baked tile rectangle, no `rx` (keeps `check-bundle`'s rule), no `prefers-color-scheme` rules.
+- No `clip-path`: an inset `#ffffff` base circle (`r=118.5`) shows through the unclipped Octocat cutout (`translate(-11.130435 -8.347826) scale(11.130435)`), while a full-bleed `#24292f` circle behind it guarantees a clean outer rim — the white circle stays strictly inside the dark silhouette so no pale halo leaks on dark tiles.
+- Tile hosts: site card `.lp-icon` is a 44px box with 6px padding plus 1px border (30px image box, `object-fit: contain`); host `.plugin-icon-frame` behaves the same — the SVG must therefore fill its viewBox edge-to-edge, no baked margin.
+- The mark reads on both light and dark tiles because the dark disc is its own background; do not try to invert it with a media query (SVG in `<img>` follows the OS preference while the site theme is a manual toggle).
+- Dock icons are separate: rounded-tile design (`rx 3.9` tile + clipped mark).

@@ -10,7 +10,7 @@
 ```bash
 npm run check       # Validate manifests, icons, pane invariants and the secret scan
 npm test            # Unit tests (node:test) + MCP stdio server tests
-npm run pack        # Produces dist/github-0.1.0.zip (runs check first)
+npm run pack        # Produces dist/github-<version>.zip (runs check first)
 npm run smoke:zip   # Extracts the zip to a temp dir and drives the packaged MCP server over stdio
 ```
 
@@ -24,7 +24,7 @@ LARRY_AGENT_REPO=/path/to/LarryAgent npm run verify:archive
 ## Install
 
 - **Development link**: Larry Agent → Tools & Plugins → Plugins → Install → Link Local Folder (Dev) → select the workspace folder.
-- **Packaged**: `npm run pack` → install `dist/github-0.1.0.zip` via Tools & Plugins → Install → ZIP / .plugin / .larryplugin.
+- **Packaged**: `npm run pack` → install `dist/github-<version>.zip` via Tools & Plugins → Install → ZIP / .plugin / .larryplugin.
 
 The archive holds a single top-level `github/` folder with the runtime bundle only
 (`plugin.json`, `la-plugin.json`, `mcp_config.json`, `package.json`, `src/`, `ui/`, `assets/`).
@@ -36,22 +36,14 @@ The plugin is registered in the larryagent.net CMS as slug `github` (repo `yujee
 
 - Admin record / API: `GET https://larryagent.net/api/v1/plugins/github` (Bearer key from `~/.config/larryagent/cms.key`, scopes `plugins:read`/`plugins:write`).
 - Public catalog: `GET https://larryagent.net/api/public/plugins` (card on `https://larryagent.net/plugins/`).
+- Icon endpoint: `https://larryagent.net/api/public/plugins/github/icon` — serves the SVG from `assets/logo.svg` as uploaded; verify the served sha256 matches the repo file after a release.
 - Cloud build (via `yujeeloo-hue/LarryAgent/.github/workflows/plugin-release.yml`): `POST https://larryagent.net/api/admin/plugins/github/build` with `{ "publish": true }`; it packs with the universal packer, uploads `plugin-github-v<version>` to `yujeeloo-hue/LarryAgent-Releases` and calls `POST /api/v1/plugins/github/release`.
-- Bumping the release: change `version` in `plugin.json`, commit and push `main`, then trigger the build again (re-running the same version fails unless the zip bytes are identical).
-- v0.1.0: `https://github.com/yujeeloo-hue/LarryAgent-Releases/releases/download/plugin-github-v0.1.0/github-0.1.0.zip`, 60,656 bytes, sha256 `97a6067d610342544d8096dc47b09a2309b7f39bbeec763018a9bb7244abbb47`, commit `c2516ee`.
-- v0.1.1: `…/plugin-github-v0.1.1/github-0.1.1.zip`, 60,744 bytes, sha256 `7c4fa4bfc93844308979ab54bb6712de2e9a479b26955a62dff3a072467095a2`, commit `28fa652` (round Octocat badge logo + symlinked-entrypoint fix).
-- v0.1.2: `…/plugin-github-v0.1.2/github-0.1.2.zip`, 60,692 bytes, sha256 `a665fd92dd4eaad3150b51b74dcb2286b9e2cddba989df843417c7ae26b17ce5`, commit `f94b148` (inset white disc, no clipPath → no pale rim on dark tiles).
-- Logo asset: `assets/logo.svg` = transparent 256 canvas, white base circle r=100.5 + unclipped `#24292f` GitHub mark scaled to 216/256 (84%), no baked tile / no `rx`, no `prefers-color-scheme` flip.
+- Bumping the release: change `version` in `plugin.json` (also `package.json` and `PLUGIN_VERSION` in `src/server.mjs`), commit and push `main`, then dispatch the cloud build with `publish: true`.
+- v0.1.3: `https://github.com/yujeeloo-hue/LarryAgent-Releases/releases/download/plugin-github-v0.1.3/github-0.1.3.zip`, 60,563 bytes, sha256 `84af870845f1e1c61988794d20947a89a609edf914a2d48c28676842fb021e43`, commit `99143a8` (full-bleed `r=128` Octocat disc, icon sha256 `c2ad811f4d1d42a85688df9f6646dd57947cd027f6f0dbd6a2d9ecac41743166`).
+- Post-release verification: load `https://larryagent.net/plugins/` in headless Chrome (light + dark), crop the `github` card tile and confirm the icon fills the tile; check the served icon sha256.
+- LarryAgent source-snapshot commits can drop `.github/workflows/plugin-release.yml` — restore it from the CMS template (`renderPluginWorkflow`) if the build dispatch is rejected.
 
-## Install mechanics
+## Credentials (locations only)
 
-Larry Agent extracts the archive into a stage directory, validates the manifests and assets,
-resolves the logo/dock icons to data URIs, and launches `src/server.mjs` as a stdio MCP server
-with `PLUGIN_ROOT` and `PLUGIN_DATA` set.
-
-## Credentials
-
-Nothing secret is bundled. GitHub tokens live only in the plugin's `${PLUGIN_DATA}` JSON store
-(`auth.json`, written atomically). A GitHub OAuth App Client ID is either entered by the user in
-the pane (persisted only after GitHub accepts the device-code request) or supplied through the
-host environment `GITHUB_OAUTH_CLIENT_ID` — never committed to the repository.
+- CMS API key: `~/.config/larryagent/cms.key`
+- GitHub PAT for the releases repo: stored in the local keychain (never in this repo).
