@@ -30,6 +30,16 @@ The archive holds a single top-level `github/` folder with the runtime bundle on
 (`plugin.json`, `la-plugin.json`, `mcp_config.json`, `package.json`, `src/`, `ui/`, `assets/`).
 `scripts/`, `tests/`, `demos/` and `docs/` are never packaged; `dist/` and `.data/` are git-ignored.
 
+## Distribution on larryagent.net
+
+The plugin is registered in the larryagent.net CMS as slug `github` (repo `yujeeloo-hue/larry-github-plugin`, ref `main`, author `YouYeeOpenSource`).
+
+- Admin record / API: `GET https://larryagent.net/api/v1/plugins/github` (Bearer key from `~/.config/larryagent/cms.key`, scopes `plugins:read`/`plugins:write`).
+- Public catalog: `GET https://larryagent.net/api/public/plugins` (card on `https://larryagent.net/plugins/`).
+- Cloud build (via `yujeeloo-hue/LarryAgent/.github/workflows/plugin-release.yml`): `POST https://larryagent.net/api/admin/plugins/github/build` with `{ "publish": true }`; it packs with the universal packer, uploads `plugin-github-v<version>` to `yujeeloo-hue/LarryAgent-Releases` and calls `POST /api/v1/plugins/github/release`.
+- Bumping the release: change `version` in `plugin.json`, commit and push `main`, then trigger the build again (re-running the same version fails unless the zip bytes are identical).
+- v0.1.0: `https://github.com/yujeeloo-hue/LarryAgent-Releases/releases/download/plugin-github-v0.1.0/github-0.1.0.zip`, 60,656 bytes, sha256 `97a6067d610342544d8096dc47b09a2309b7f39bbeec763018a9bb7244abbb47`, commit `c2516ee`.
+
 ## Install mechanics
 
 Larry Agent extracts the archive into a stage directory, validates the manifests and assets,
