@@ -6,6 +6,7 @@
 // No accounts, tokens, client ids or secrets are bundled; sign-in data is
 // stored only under ${PLUGIN_DATA} (0600) after the user provides it.
 
+import { realpathSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -21,7 +22,7 @@ import { ALL_TOOLS, createToolHandlers } from "./tools.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PLUGIN_ROOT = process.env.PLUGIN_ROOT || path.resolve(HERE, "..");
 const UI_URI = "ui://github/pane.html";
-const PLUGIN_VERSION = "0.1.0";
+const PLUGIN_VERSION = "0.1.1";
 // Remote origins the pane may load inside the host's strict MCP App CSP.
 // GitHub serves user avatars from avatars.githubusercontent.com; the host maps
 // `_meta.ui.csp.resourceDomains` on resources/read into img-src.
@@ -226,8 +227,19 @@ export async function createGitHubPluginServer({
   return { handleMessage, dispose, store, auth, client, panel, logger };
 }
 
-// Run as stdio MCP server when executed directly
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+// Run as stdio MCP server when executed directly. Compare real paths so the
+// entrypoint still matches when the plugin lives under a symlinked directory
+// (e.g. mkdtemp() on macOS returns /var/folders/... -> /private/var/folders/...).
+function resolveEntry(value) {
+  if (!value) return "";
+  const abs = path.resolve(value);
+  try {
+    return realpathSync(abs);
+  } catch {
+    return abs;
+  }
+}
+const isMain = Boolean(process.argv[1]) && resolveEntry(process.argv[1]) === resolveEntry(fileURLToPath(import.meta.url));
 if (isMain) {
   const srv = await createGitHubPluginServer();
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });

@@ -1,7 +1,7 @@
 {
   "name": "github",
   "displayName": "GitHub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sign in with GitHub (OAuth Device Flow or Personal Access Token), browse repositories, inspect Actions runners and code stats inside Larry Agent's Third Pane.",
   "author": {
     "name": "YouYeeOpenSource"
