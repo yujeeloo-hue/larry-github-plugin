@@ -1,0 +1,17 @@
+{
+  "name": "larry-github-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub plugin for Larry Agent: GitHub-style Third Pane UI (repositories, Actions runners, code stats), OAuth Device Flow / PAT sign-in with no bundled accounts or secrets.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "check": "node scripts/check-bundle.mjs",
+    "pack": "node scripts/pack.mjs",
+    "verify:archive": "node scripts/verify-archive.mjs",
+    "smoke:zip": "node scripts/smoke-zip.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

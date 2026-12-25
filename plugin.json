@@ -1,0 +1,37 @@
+{
+  "name": "github",
+  "displayName": "GitHub",
+  "version": "0.1.0",
+  "description": "Sign in with GitHub (OAuth Device Flow or Personal Access Token), browse repositories, inspect Actions runners and code stats inside Larry Agent's Third Pane.",
+  "author": {
+    "name": "YouYeeOpenSource"
+  },
+  "homepage": "https://github.com/yujeeloo-hue/larry-github-plugin",
+  "logo": "assets/logo.svg",
+  "languages": ["en", "zh"],
+  "suggestedPrompts": [
+    "列出我最近更新的 GitHub 仓库",
+    "查看我的自托管 Actions Runner 在线状态",
+    "统计我最近 6 个月的代码提交与语言构成"
+  ],
+  "i18n": {
+    "en": {
+      "displayName": "GitHub",
+      "description": "Sign in with GitHub (OAuth Device Flow or Personal Access Token), browse repositories, inspect Actions runners and code stats inside Larry Agent's Third Pane.",
+      "suggestedPrompts": [
+        "List my recently updated GitHub repositories",
+        "Check the status of my self-hosted Actions runners",
+        "Summarize my commits and language breakdown over the last 6 months"
+      ]
+    },
+    "zh": {
+      "displayName": "GitHub",
+      "description": "在 Larry Agent 第三栏中使用 GitHub 登录（OAuth 设备流或 Personal Access Token），浏览仓库、查看 Actions Runner 状态与代码统计。",
+      "suggestedPrompts": [
+        "列出我最近更新的 GitHub 仓库",
+        "查看我的自托管 Actions Runner 在线状态",
+        "统计我最近 6 个月的代码提交与语言构成"
+      ]
+    }
+  }
+}

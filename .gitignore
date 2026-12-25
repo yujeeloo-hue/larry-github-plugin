@@ -1,0 +1,18 @@
+# Agent project memory (local; do not commit)
+PROJECT.md
+
+# Dependencies / build output
+node_modules/
+dist/
+
+# Local scratch
+.data/
+.larry/
+demos/_tmp/
+*.log
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

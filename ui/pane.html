@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GitHub · Larry Agent</title>
+<style>
+:root{
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root, :root[data-theme="light"]{
+  color-scheme: light;
+  --page-bg:#f6f8fa;
+  --canvas:#ffffff; --canvas-subtle:#f6f8fa; --canvas-inset:#f6f8fa; --overlay:#ffffff;
+  --fg:#1f2328; --fg-muted:#59636e; --fg-subtle:#6e7781; --fg-on-emphasis:#ffffff;
+  --border:#d1d9e0; --border-muted:rgba(209,217,224,.72); --border-strong:#818b98;
+  --accent:#0969da; --accent-emphasis:#0969da; --accent-muted:#ddf4ff;
+  --success:#1a7f37; --success-emphasis:#1f883d; --success-muted:#dafbe1;
+  --danger:#d1242f; --danger-emphasis:#cf222e; --danger-muted:#ffebe9;
+  --attention:#9a6700; --attention-muted:#fff8c5;
+  --done:#8250df; --done-muted:#fbefff;
+  --neutral-muted:rgba(129,139,152,.12); --neutral-subtle:#f6f8fa;
+  --btn-bg:#f6f8fa; --btn-hover:#eff2f5; --btn-active:#e6eaef; --btn-border:rgba(31,35,40,.15); --btn-fg:#25292e;
+  --btn-primary-bg:#1f883d; --btn-primary-hover:#1c8139; --btn-primary-active:#197935; --btn-primary-fg:#ffffff; --btn-primary-border:rgba(31,35,40,.15);
+  --row-hover:#f6f8fa; --tab-active:#fd8c73; --focus:#0969da;
+  --shadow-sm:0 1px 1px rgba(31,35,40,.04), 0 1px 2px rgba(31,35,40,.03);
+  --shadow-md:0 1px 3px rgba(31,35,40,.12), 0 8px 24px rgba(66,74,83,.12);
+  --chart-bar:#0969da; --chart-add:#1a7f37; --chart-del:#d1242f;
+  --skeleton-a:#eaeef2; --skeleton-b:#f6f8fa;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page-bg:#010409;
+  --canvas:#0d1117; --canvas-subtle:#151b23; --canvas-inset:#010409; --overlay:#151b23;
+  --fg:#f0f6fc; --fg-muted:#9198a1; --fg-subtle:#6e7681; --fg-on-emphasis:#ffffff;
+  --border:#3d444d; --border-muted:rgba(61,68,77,.72); --border-strong:#656c76;
+  --accent:#4493f8; --accent-emphasis:#1f6feb; --accent-muted:rgba(56,139,253,.1);
+  --success:#3fb950; --success-emphasis:#238636; --success-muted:rgba(46,160,67,.15);
+  --danger:#f85149; --danger-emphasis:#da3633; --danger-muted:rgba(248,81,73,.1);
+  --attention:#d29922; --attention-muted:rgba(187,128,9,.15);
+  --done:#ab7df8; --done-muted:rgba(171,125,248,.15);
+  --neutral-muted:rgba(101,108,118,.2); --neutral-subtle:#161b22;
+  --btn-bg:#212830; --btn-hover:#262c36; --btn-active:#2a313c; --btn-border:#3d444d; --btn-fg:#f0f6fc;
+  --btn-primary-bg:#238636; --btn-primary-hover:#29903b; --btn-primary-active:#2e9a40; --btn-primary-fg:#ffffff; --btn-primary-border:rgba(240,246,252,.1);
+  --row-hover:#161b22; --tab-active:#f78166; --focus:#1f6feb;
+  --shadow-sm:0 1px 1px rgba(1,4,9,.6), 0 1px 3px rgba(1,4,9,.6);
+  --shadow-md:0 0 0 1px #3d444d, 0 6px 12px -3px rgba(1,4,9,.4), 0 6px 18px rgba(1,4,9,.4);
+  --chart-bar:#4493f8; --chart-add:#3fb950; --chart-del:#f85149;
+  --skeleton-a:#1f2630; --skeleton-b:#161b22;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--canvas); color:var(--fg);
+  font:13px/1.5 var(--font-ui); -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:var(--accent);text-decoration:none}
+code{font-family:var(--font-mono);font-size:11px;background:var(--neutral-muted);padding:1px 5px;border-radius:4px}
+.mono{font-family:var(--font-mono)}
+.oct{flex:none;display:inline-block;vertical-align:text-bottom}
+.muted{color:var(--fg-muted)}
+
+/* ---------- App frame (full-bleed Third Pane) ---------- */
+#app{
+  width:100%; height:100%; min-height:0;
+  background:var(--canvas);
+  display:flex; flex-direction:column;
+}
+.topbar{flex:none; z-index:20; background:var(--canvas)}
+
+/* ---------- Header ---------- */
+.hdr{display:flex; align-items:center; gap:10px; height:52px; padding:0 14px; border-bottom:1px solid var(--border)}
+.brand{display:inline-flex; color:var(--fg)}
+.hdr-search{
+  flex:1; min-width:0; max-width:340px; display:flex; align-items:center; gap:6px;
+  height:28px; padding:0 8px; border:1px solid var(--border); border-radius:6px;
+  background:var(--canvas-subtle); color:var(--fg-muted);
+}
+.hdr-search:focus-within{background:var(--canvas); outline:2px solid var(--focus); outline-offset:-1px; border-color:transparent}
+.hdr-search input{flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--fg); font:13px var(--font-ui)}
+.hdr-search input::placeholder{color:var(--fg-muted)}
+.hdr-actions{display:flex; align-items:center; gap:2px; margin-left:auto; position:relative}
+.icon-btn{
+  display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px;
+  border-radius:6px; color:var(--fg-muted); transition:background .12s,color .12s;
+}
+.icon-btn:focus-visible,.avatar-btn:focus-visible,.tab:focus-visible,.seg-btn:focus-visible,.btn:focus-visible,.dd-item:focus-visible,.link-btn:focus-visible,.repo-row:focus-visible,.runner-main:focus-visible{
+  outline:2px solid var(--focus); outline-offset:-2px;
+}
+.user-wrap{position:relative; margin-left:4px; display:flex}
+.avatar-btn{border-radius:50%; display:inline-flex; padding:0; line-height:0}
+.avatar-btn:focus-visible{outline-offset:1px}
+.avatar{
+  display:inline-flex; align-items:center; justify-content:center; border-radius:50%;
+  width:var(--s,24px); height:var(--s,24px); color:#fff; font-weight:600; font-size:calc(var(--s,24px)*.42);
+  line-height:1; flex:none; user-select:none; letter-spacing:-.02em;
+}
+.avatar-wrap{position:relative; display:inline-flex; flex:none; width:var(--s,24px); height:var(--s,24px); border-radius:50%}
+.avatar-img{
+  position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;
+  background:var(--canvas-subtle);
+}
+.dd-menu{
+  position:absolute; top:calc(100% + 6px); right:0; min-width:210px; max-height:320px; overflow-y:auto; z-index:30;
+  background:var(--overlay); border:1px solid var(--border); border-radius:8px;
+  box-shadow:var(--shadow-md); padding:4px; white-space:nowrap;
+}
+.dd-item{
+  display:flex; align-items:center; gap:8px; width:100%; height:30px; padding:0 8px; border-radius:5px;
+  font-size:13px; color:var(--fg); position:relative;
+}
+.dd-item .dd-check{visibility:hidden; color:var(--fg)}
+.dd-item.sel .dd-check{visibility:visible}
+.dd-item:hover{background:var(--neutral-muted)}
+.dd-item.danger{color:var(--danger)}
+.dd-sep{height:1px; background:var(--border-muted); margin:4px 0}
+.user-menu{min-width:236px}
+.user-menu-head{display:flex; align-items:center; gap:8px; padding:6px 8px 8px}
+.user-menu-login{font-weight:600; font-size:13px; line-height:1.3}
+.user-menu-sub{font-size:11px; color:var(--fg-muted); line-height:1.4; max-width:190px; white-space:normal}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex; gap:4px; padding:0 10px; border-bottom:1px solid var(--border); overflow-x:auto; scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  display:inline-flex; align-items:center; gap:6px; padding:9px 10px 8px; white-space:nowrap;
+  color:var(--fg-muted); font-size:13px; border-bottom:2px solid transparent; margin-bottom:-1px;
+  border-radius:6px 6px 0 0; transition:color .12s,border-color .12s,background .12s;
+}
+.tab.active{color:var(--fg); font-weight:600; border-bottom-color:var(--tab-active)}
+.tab .counter{
+  display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px;
+  background:var(--neutral-muted); color:var(--fg-muted); font-size:11px; font-weight:500; font-variant-numeric:tabular-nums;
+}
+.tab-note{font-size:11px; color:var(--fg-muted); font-weight:400; font-variant-numeric:tabular-nums}
+
+/* ---------- Main / layout blocks ---------- */
+.main{flex:1; min-height:0; overflow-y:auto; padding:14px; min-width:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .9s linear infinite}
+@media (hover:hover){
+  .icon-btn:hover{background:var(--neutral-muted); color:var(--fg)}
+  .tab:hover{color:var(--fg)}
+  .btn:hover:not(:disabled){background:var(--btn-hover)}
+  .btn-primary:hover:not(:disabled){background:var(--btn-primary-hover)}
+  .link-btn:hover{color:var(--accent); text-decoration:underline}
+  .repo-row:hover{background:var(--row-hover)}
+  .runner-main:hover{background:var(--row-hover)}
+  .hit:hover{fill:var(--neutral-muted)}
+  .langbar span:hover{filter:brightness(1.12)}
+}
+.toolbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.toolbar-meta{margin-left:auto; font-size:12px; color:var(--fg-muted); font-variant-numeric:tabular-nums}
+
+.box{border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--canvas)}
+.empty{display:flex; flex-direction:column; align-items:center; gap:8px; padding:32px 16px; color:var(--fg-muted); text-align:center}
+.empty p{margin:0; font-size:13px}
+
+/* Segmented */
+.seg{display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--btn-bg)}
+.seg-btn{height:26px; padding:0 10px; font-size:12px; color:var(--fg-muted); display:inline-flex; align-items:center; white-space:nowrap; transition:background .12s,color .12s}
+.seg-btn + .seg-btn{border-left:1px solid var(--border)}
+.seg-btn.active{background:var(--btn-active); color:var(--fg); font-weight:600}
+
+/* Buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; height:28px; padding:0 12px;
+  border:1px solid var(--btn-border); border-radius:6px; background:var(--btn-bg); color:var(--btn-fg);
+  font-size:13px; font-weight:500; line-height:1; white-space:nowrap; transition:background .12s;
+}
+.btn:active:not(:disabled){background:var(--btn-active)}
+.btn-primary{background:var(--btn-primary-bg); color:var(--btn-primary-fg); border-color:var(--btn-primary-border)}
+.btn-primary:active:not(:disabled){background:var(--btn-primary-active)}
+.btn-block{width:100%}
+.btn-sm{height:26px; padding:0 9px; font-size:12px}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.link-btn{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-muted); border-radius:4px}
+.chev{display:inline-flex; color:var(--fg-muted); transition:transform .15s ease}
+
+/* Dropdown button */
+.dd{position:relative; display:inline-flex}
+.dd-btn{font-weight:400}
+.dd .dd-menu{left:0; right:auto}
+
+/* ---------- Chips / labels ---------- */
+.chip{
+  display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 7px; border-radius:999px;
+  font-size:11px; font-weight:500; line-height:1; white-space:nowrap; border:1px solid transparent; flex:none;
+}
+.chip.vis{border-color:var(--border); color:var(--fg-muted); font-weight:400}
+.chip.neutral{background:var(--neutral-muted); color:var(--fg-muted)}
+.chip.busy{background:var(--attention-muted); color:var(--attention)}
+.chip.idle{background:var(--success-muted); color:var(--success)}
+.chip.offline{background:var(--neutral-muted); color:var(--fg-muted)}
+.chip .dot{width:6px; height:6px; border-radius:50%; background:currentColor}
+.labels{display:flex; flex-wrap:wrap; gap:4px}
+.lbl{
+  display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:999px;
+  border:1px solid var(--border); font-size:11px; color:var(--fg-muted); line-height:1; white-space:nowrap;
+}
+.tag{display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:4px; background:var(--neutral-muted); color:var(--fg-muted); font-size:11px}
+
+/* ---------- Repos ---------- */
+.repo-row{display:block; width:100%; padding:12px 14px; transition:background .1s}
+.repo-row + .repo-row{border-top:1px solid var(--border-muted)}
+.repo-title{display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:14px; line-height:1.4}
+.repo-title .oct{color:var(--fg-muted)}
+.repo-owner{color:var(--fg-muted); font-weight:400}
+.slash{color:var(--fg-muted); margin:0 -2px}
+.repo-name{color:var(--accent); font-weight:600}
+.repo-desc{margin:4px 0 0; font-size:13px; color:var(--fg-muted); line-height:1.45}
+.repo-meta{display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:12px; color:var(--fg-muted); font-variant-numeric:tabular-nums}
+.meta-item{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+.meta-item.strong{color:var(--fg)}
+.lang-dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; margin-right:2px}
+
+/* ---------- Repo detail ---------- */
+.back{margin-bottom:10px}
+.detail-head{display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:18px; line-height:1.3}
+.detail-head .oct{color:var(--fg-muted)}
+.detail-head .repo-owner{font-weight:400}
+.detail-head .detail-name{color:var(--accent); font-weight:600}
+.detail-desc{margin:8px 0 0; font-size:13px; color:var(--fg); line-height:1.5}
+.detail-actions{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 0}
+
+/* ---------- Tiles ---------- */
+.tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
+.tile{border:1px solid var(--border); border-radius:6px; padding:10px 12px; background:var(--canvas); min-width:0}
+.tile-label{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--fg-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tile-label .oct{color:var(--fg-muted)}
+.tile-label .c-online{color:var(--success-emphasis)}
+.tile-label .c-offline{color:var(--fg-subtle)}
+.tile-label .c-busy{color:var(--attention)}
+.tile-label .c-add{color:var(--chart-add)}
+.tile-label .c-del{color:var(--chart-del)}
+.tile-value{margin-top:4px; font-size:20px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; letter-spacing:-.01em; white-space:nowrap}
+.tile-value.v-add{color:var(--chart-add)}
+.tile-value.v-del{color:var(--chart-del)}
+.tile-sub{margin-top:2px; font-size:11px; color:var(--fg-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@media (max-width:520px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile-value{font-size:18px}
+}
+
+/* ---------- Runners ---------- */
+.group{margin-top:16px}
+.group:first-of-type{margin-top:0}
+.group-head{display:flex; align-items:center; gap:6px; margin-bottom:6px; padding:0 2px; min-width:0}
+.group-head .oct{color:var(--fg-muted)}
+.group-title{font-size:14px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.group-meta{margin-left:auto; font-size:12px; color:var(--fg-muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.runner + .runner{border-top:1px solid var(--border-muted)}
+.runner-main{display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; transition:background .1s}
+.runner-main:focus-visible{outline-offset:-2px}
+.status-dot{width:9px; height:9px; border-radius:50%; flex:none}
+.status-dot.on{background:var(--success-emphasis); box-shadow:0 0 0 3px var(--success-muted)}
+.status-dot.off{background:transparent; border:2px solid var(--fg-subtle); width:10px; height:10px}
+.runner-id{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px}
+.runner-name{font-size:13px; font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.runner-right{display:flex; align-items:center; gap:10px; flex:none}
+.runner-os{display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--fg-muted); white-space:nowrap}
+.runner-os .oct{color:var(--fg-muted)}
+.runner.open .chev{transform:rotate(90deg)}
+.runner-detail{
+  padding:10px 12px 12px 31px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px;
+  background:var(--canvas-subtle); border-top:1px solid var(--border-muted);
+}
+.kv{min-width:0}
+.kv-k{display:block; font-size:11px; color:var(--fg-muted); line-height:1.4}
+.kv-v{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--fg); line-height:1.5; min-width:0; word-break:break-word}
+.kv.span2{grid-column:1 / -1}
+@media (max-width:520px){
+  .runner-os span{display:none}
+  .runner-detail{grid-template-columns:minmax(0,1fr)}
+  .kv.span2{grid-column:auto}
+  .runner-right{gap:6px}
+}
+
+/* ---------- Insights ---------- */
+.ins-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.ins-head .seg{margin-left:auto}
+.card{border:1px solid var(--border); border-radius:6px; background:var(--canvas); padding:12px 14px 14px; margin-top:12px}
+.card-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; min-width:0}
+.card-title{font-size:13px; font-weight:600; letter-spacing:-.01em}
+.card-meta{font-size:12px; color:var(--fg-muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.chart{display:block; width:100%; height:auto; overflow:visible}
+.grid-line{stroke:var(--border); stroke-width:1; shape-rendering:crispEdges}
+.zero-line{stroke:var(--border-strong); stroke-width:1; shape-rendering:crispEdges}
+.axis-text{fill:var(--fg-muted); font-size:10px; font-family:var(--font-mono); font-variant-numeric:tabular-nums}
+.bar-commit{fill:var(--chart-bar); opacity:.9}
+.bar-add{fill:var(--chart-add); opacity:.9}
+.bar-del{fill:var(--chart-del); opacity:.9}
+.hit{fill:transparent; cursor:default}
+.legend{display:flex; align-items:center; gap:12px; font-size:11px; color:var(--fg-muted)}
+.lg{display:inline-flex; align-items:center; gap:5px}
+.lg i{width:8px; height:8px; border-radius:2px; display:inline-block}
+.langbar{display:flex; height:8px; border-radius:999px; overflow:hidden; background:var(--neutral-muted); margin:2px 0 12px}
+.langbar span{height:100%; min-width:2px}
+.langbar span + span{margin-left:2px}
+.lang-legend{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px}
+.lang-item{display:flex; align-items:center; gap:6px; font-size:12px; min-width:0}
+.lang-item .lang-dot{margin-right:0}
+.lang-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lang-pct{margin-left:auto; color:var(--fg-muted); font-variant-numeric:tabular-nums}
+@media (max-width:420px){ .lang-legend{grid-template-columns:minmax(0,1fr)} }
+.contribs{display:flex; flex-direction:column}
+.contrib{display:grid; grid-template-columns:24px minmax(0,1fr) auto auto auto 72px; align-items:center; gap:8px; padding:7px 0; min-width:0}
+.contrib + .contrib{border-top:1px solid var(--border-muted)}
+.contrib-login{font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.contrib-stat{font-size:12px; color:var(--fg-muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.contrib-add{font-size:12px; color:var(--chart-add); font-variant-numeric:tabular-nums; text-align:right; min-width:62px}
+.contrib-del{font-size:12px; color:var(--chart-del); font-variant-numeric:tabular-nums; text-align:right; min-width:56px}
+.spark{display:inline-flex; justify-content:flex-end}
+.spark svg{display:block}
+.spark polyline{fill:none; stroke:var(--chart-bar); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
+.spark path{fill:var(--chart-bar); opacity:.12; stroke:none}
+@media (max-width:560px){ .spark{display:none} .contrib{grid-template-columns:24px minmax(0,1fr) auto auto auto} }
+
+/* ---------- Skeleton ---------- */
+.sk{background:linear-gradient(90deg,var(--skeleton-a) 25%,var(--skeleton-b) 37%,var(--skeleton-a) 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;border-radius:6px}
+.sk-tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:12px}
+.sk-tiles .sk{height:74px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+/* ---------- Login / error / loading screens ---------- */
+.login-wrap{flex:1; min-height:0; overflow-y:auto; display:flex; align-items:flex-start; justify-content:center; padding:56px 16px 32px; background:var(--canvas-subtle); width:100%}
+.login-card{width:100%; max-width:360px; display:flex; flex-direction:column; align-items:center; text-align:center}
+.login-mark{display:inline-flex; color:var(--fg)}
+.login-card h1{margin:14px 0 0; font-size:20px; font-weight:400; letter-spacing:-.01em}
+.login-sub{margin:6px 0 18px; font-size:13px; color:var(--fg-muted); line-height:1.55}
+.login-box{width:100%; background:var(--canvas); border:1px solid var(--border); border-radius:6px; padding:16px; text-align:left; box-shadow:var(--shadow-sm)}
+.login-box .btn + .btn{margin-top:8px}
+/* Match github.com/login computed button metrics: 40px tall, 14px/500, 6px radius */
+.login-box .btn:not(.btn-sm){height:40px; padding:0 16px; font-size:14px; font-weight:500; gap:8px; border-radius:6px}
+.login-foot{margin:10px 0 0; font-size:12px; color:var(--fg-muted); line-height:1.5}
+.login-links{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:12px}
+.login-box .login-links .link-btn{margin-top:0}
+.device-code{display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px dashed var(--border-strong); border-radius:6px; padding:10px 12px; background:var(--canvas-subtle)}
+.code-text{font-family:var(--font-mono); font-size:22px; font-weight:600; letter-spacing:.12em; color:var(--fg)}
+.device-status{display:flex; align-items:center; gap:8px; margin:12px 0 14px; font-size:12px; color:var(--fg-muted)}
+.pulse-dot{width:8px; height:8px; border-radius:50%; background:var(--attention); position:relative; flex:none}
+.pulse-dot::after{content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--attention); opacity:.6; animation:pulse 1.5s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.5); opacity:.7}100%{transform:scale(1.5); opacity:0}}
+.login-box .link-btn{margin-top:12px}
+.input{width:100%; height:30px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--canvas); color:var(--fg); font:13px var(--font-mono); outline:0}
+.input:focus{outline:2px solid var(--focus); outline-offset:-1px; border-color:transparent}
+.input + .btn{margin-top:10px}
+.login-error{display:flex; align-items:flex-start; gap:6px; margin-bottom:10px; padding:8px 10px; border:1px solid var(--danger); border-radius:6px; background:var(--danger-muted); color:var(--danger); font-size:12px; line-height:1.45}
+.login-error .oct{flex:none; margin-top:1px}
+.login-error .btn{margin-left:auto; flex:none}
+.screen-note{margin:10px 0 0; font-size:12px; color:var(--fg-muted)}
+
+/* ---------- Tooltip & toast ---------- */
+#tip{
+  position:fixed; z-index:60; left:0; top:0; pointer-events:none; opacity:0; transition:opacity .08s;
+  background:var(--fg); color:var(--canvas); border-radius:6px; padding:6px 8px; font-size:11px; line-height:1.5;
+  font-variant-numeric:tabular-nums; white-space:nowrap; box-shadow:var(--shadow-md); max-width:260px;
+}
+#tip.show{opacity:1}
+#tip div:first-child{font-weight:600}
+#toast{
+  position:fixed; left:50%; bottom:18px; transform:translate(-50%,12px); opacity:0; pointer-events:none;
+  transition:opacity .18s,transform .18s; background:var(--fg); color:var(--canvas); padding:7px 12px;
+  border-radius:6px; font-size:12px; font-weight:500; box-shadow:var(--shadow-md); z-index:70; max-width:90vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const ICONS = {"mark-github":"<path d=\"M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656\"></path>","search":"<path d=\"M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z\"></path>","gear":"<path d=\"M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.137.146l-.289 1.105c-.147.561-.549.967-.998 1.189-.173.086-.34.183-.5.29-.417.278-.97.423-1.529.27l-1.103-.303c-.109-.03-.175.016-.195.045-.22.312-.412.644-.573.99-.014.031-.021.11.059.19l.815.806c.411.406.562.957.53 1.456a4.709 4.709 0 0 0 0 .582c.032.499-.119 1.05-.53 1.456l-.815.806c-.081.08-.073.159-.059.19.162.346.353.677.573.989.02.03.085.076.195.046l1.102-.303c.56-.153 1.113-.008 1.53.27.161.107.328.204.501.29.447.222.85.629.997 1.189l.289 1.105c.029.109.101.143.137.146a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.137-.146l.289-1.105c.147-.561.549-.967.998-1.189.173-.086.34-.183.5-.29.417-.278.97-.423 1.529-.27l1.103.303c.109.029.175-.016.195-.045.22-.313.411-.644.573-.99.014-.031.021-.11-.059-.19l-.815-.806c-.411-.406-.562-.957-.53-1.456a4.709 4.709 0 0 0 0-.582c-.032-.499.119-1.05.53-1.456l.815-.806c.081-.08.073-.159.059-.19a6.464 6.464 0 0 0-.573-.989c-.02-.03-.085-.076-.195-.046l-1.102.303c-.56.153-1.113.008-1.53-.27a4.44 4.44 0 0 0-.501-.29c-.447-.222-.85-.629-.997-1.189l-.289-1.105c-.029-.11-.101-.143-.137-.146a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z\"></path>","sign-out":"<path d=\"M2 2.75C2 1.784 2.784 1 3.75 1h2.5a.75.75 0 0 1 0 1.5h-2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 0 1.5h-2.5A1.75 1.75 0 0 1 2 13.25Zm10.44 4.5-1.97-1.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.97-1.97H6.75a.75.75 0 0 1 0-1.5Z\"></path>","sync":"<path d=\"M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z\"></path>","sun":"<path d=\"M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5.657-8.157a.75.75 0 0 1 0 1.061l-1.061 1.06a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.06-1.06a.75.75 0 0 1 1.06 0Zm-9.193 9.193a.75.75 0 0 1 0 1.06l-1.06 1.061a.75.75 0 1 1-1.061-1.06l1.06-1.061a.75.75 0 0 1 1.061 0ZM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0ZM3 8a.75.75 0 0 1-.75.75H.75a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 3 8Zm13 0a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 16 8Zm-8 5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13Zm3.536-1.464a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061ZM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.061a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018l-1.06-1.06a.75.75 0 0 1 0-1.06Z\"></path>","moon":"<path d=\"M9.598 1.591a.749.749 0 0 1 .785-.175 7.001 7.001 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786Zm1.616 1.945a7 7 0 0 1-7.678 7.678 5.499 5.499 0 1 0 7.678-7.678Z\"></path>","chevron-down":"<path d=\"M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z\"></path>","chevron-right":"<path d=\"M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z\"></path>","chevron-left":"<path d=\"M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z\"></path>","arrow-left":"<path d=\"M7.78 12.53a.75.75 0 0 1-1.06 0L2.47 8.28a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L4.81 7h7.44a.75.75 0 0 1 0 1.5H4.81l2.97 2.97a.75.75 0 0 1 0 1.06Z\"></path>","x":"<path d=\"M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z\"></path>","copy":"<path d=\"M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z\"></path><path d=\"M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z\"></path>","check":"<path d=\"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z\"></path>","repo":"<path d=\"M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z\"></path>","lock":"<path d=\"M4 4a4 4 0 0 1 8 0v2h.25c.966 0 1.75.784 1.75 1.75v5.5A1.75 1.75 0 0 1 12.25 15h-8.5A1.75 1.75 0 0 1 2 13.25v-5.5C2 6.784 2.784 6 3.75 6H4Zm8.25 3.5h-8.5a.25.25 0 0 0-.25.25v5.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-5.5a.25.25 0 0 0-.25-.25ZM10.5 6V4a2.5 2.5 0 1 0-5 0v2Z\"></path>","globe":"<path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-5.944 1.5H1.543a6.507 6.507 0 0 0 4.666 5.5c-.123-.181-.24-.365-.352-.552-.715-1.192-1.437-2.874-1.581-4.948Zm-2.733-1.5h2.733c.144-2.074.866-3.756 1.58-4.948.12-.197.237-.381.353-.552a6.507 6.507 0 0 0-4.666 5.5Zm10.181 1.5c-.144 2.074-.866 3.756-1.58 4.948-.12.197-.237.381-.353.552a6.507 6.507 0 0 0 4.666-5.5Zm2.733-1.5a6.507 6.507 0 0 0-4.666-5.5c.123.181.24.365.353.552.714 1.192 1.436 2.874 1.58 4.948Z\"></path>","repo-forked":"<path d=\"M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z\"></path>","star":"<path d=\"M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z\"></path>","issue-opened":"<path d=\"M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z\"></path><path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z\"></path>","git-branch":"<path d=\"M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z\"></path>","people":"<path d=\"M2 5.5a3.5 3.5 0 1 1 5.898 2.549 5.508 5.508 0 0 1 3.034 4.084.75.75 0 1 1-1.482.235 4 4 0 0 0-7.9 0 .75.75 0 0 1-1.482-.236A5.507 5.507 0 0 1 3.102 8.05 3.493 3.493 0 0 1 2 5.5ZM11 4a3.001 3.001 0 0 1 2.22 5.018 5.01 5.01 0 0 1 2.56 3.012.749.749 0 0 1-.885.954.752.752 0 0 1-.549-.514 3.507 3.507 0 0 0-2.522-2.372.75.75 0 0 1-.574-.73v-.352a.75.75 0 0 1 .416-.672A1.5 1.5 0 0 0 11 5.5.75.75 0 0 1 11 4Zm-5.5-.5a2 2 0 1 0-.001 3.999A2 2 0 0 0 5.5 3.5Z\"></path>","organization":"<path d=\"M1.75 16A1.75 1.75 0 0 1 0 14.25V1.75C0 .784.784 0 1.75 0h8.5C11.216 0 12 .784 12 1.75v12.5c0 .085-.006.168-.018.25h2.268a.25.25 0 0 0 .25-.25V8.285a.25.25 0 0 0-.111-.208l-1.055-.703a.749.749 0 1 1 .832-1.248l1.055.703c.487.325.779.871.779 1.456v5.965A1.75 1.75 0 0 1 14.25 16h-3.5a.766.766 0 0 1-.197-.026c-.099.017-.2.026-.303.026h-3a.75.75 0 0 1-.75-.75V14h-1v1.25a.75.75 0 0 1-.75.75Zm-.25-1.75c0 .138.112.25.25.25H4v-1.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v1.25h2.25a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25ZM3.75 6h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM3 3.75A.75.75 0 0 1 3.75 3h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 3 3.75Zm4 3A.75.75 0 0 1 7.75 6h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 7 6.75ZM7.75 3h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM3 9.75A.75.75 0 0 1 3.75 9h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 3 9.75ZM7.75 9h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5Z\"></path>","server":"<path d=\"M1.75 1h12.5c.966 0 1.75.784 1.75 1.75v4c0 .372-.116.717-.314 1 .198.283.314.628.314 1v4a1.75 1.75 0 0 1-1.75 1.75H1.75A1.75 1.75 0 0 1 0 12.75v-4c0-.358.109-.707.314-1a1.739 1.739 0 0 1-.314-1v-4C0 1.784.784 1 1.75 1ZM1.5 2.75v4c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-4a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Zm.25 5.75a.25.25 0 0 0-.25.25v4c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-4a.25.25 0 0 0-.25-.25ZM7 4.75A.75.75 0 0 1 7.75 4h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 7 4.75ZM7.75 10h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM3 4.75A.75.75 0 0 1 3.75 4h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 3 4.75ZM3.75 10h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5Z\"></path>","cpu":"<path d=\"M6.5.75V2h3V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75V5h1.25a.75.75 0 0 1 0 1.5H14v3h1.25a.75.75 0 0 1 0 1.5H14v1.25A1.75 1.75 0 0 1 12.25 14H11v1.25a.75.75 0 0 1-1.5 0V14h-3v1.25a.75.75 0 0 1-1.5 0V14H3.75A1.75 1.75 0 0 1 2 12.25V11H.75a.75.75 0 0 1 0-1.5H2v-3H.75a.75.75 0 0 1 0-1.5H2V3.75C2 2.784 2.784 2 3.75 2H5V.75a.75.75 0 0 1 1.5 0Zm5.75 11.75a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25ZM5.75 5h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1-.75-.75v-4.5A.75.75 0 0 1 5.75 5Zm.75 4.5h3v-3h-3Z\"></path>","terminal":"<path d=\"M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z\"></path>","clock":"<path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z\"></path>","play":"<path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z\"></path>","stopwatch":"<path d=\"M5.75.75A.75.75 0 0 1 6.5 0h3a.75.75 0 0 1 0 1.5h-.75v1l-.001.041a6.724 6.724 0 0 1 3.464 1.435l.007-.006.75-.75a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734l-.75.75-.006.007a6.75 6.75 0 1 1-10.548 0L2.72 5.03l-.75-.75a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l.75.75.007.006A6.72 6.72 0 0 1 7.25 2.541V1.5H6.5a.75.75 0 0 1-.75-.75ZM8 14.5a5.25 5.25 0 1 0-.001-10.501A5.25 5.25 0 0 0 8 14.5Zm.389-6.7 1.33-1.33a.75.75 0 1 1 1.061 1.06L9.45 8.861A1.503 1.503 0 0 1 8 10.75a1.499 1.499 0 1 1 .389-2.95Z\"></path>","pulse":"<path d=\"M6 2c.306 0 .582.187.696.471L10 10.731l1.304-3.26A.751.751 0 0 1 12 7h3.25a.75.75 0 0 1 0 1.5h-2.742l-1.812 4.528a.751.751 0 0 1-1.392 0L6 4.77 4.696 8.03A.75.75 0 0 1 4 8.5H.75a.75.75 0 0 1 0-1.5h2.742l1.812-4.529A.751.751 0 0 1 6 2Z\"></path>","graph":"<path d=\"M1.5 1.75V13.5h13.75a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1-.75-.75V1.75a.75.75 0 0 1 1.5 0Zm14.28 2.53-5.25 5.25a.75.75 0 0 1-1.06 0L7 7.06 4.28 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.25-3.25a.75.75 0 0 1 1.06 0L10 7.94l4.72-4.72a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z\"></path>","code":"<path d=\"m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z\"></path>","table":"<path d=\"M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25ZM6.5 6.5v8h7.75a.25.25 0 0 0 .25-.25V6.5Zm8-1.5V1.75a.25.25 0 0 0-.25-.25H6.5V5Zm-13 1.5v7.75c0 .138.112.25.25.25H5v-8ZM5 5V1.5H1.75a.25.25 0 0 0-.25.25V5Z\"></path>","filter":"<path d=\"M.75 3h14.5a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5ZM3 7.75A.75.75 0 0 1 3.75 7h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 3 7.75Zm3 4a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z\"></path>","ellipsis":"<path d=\"M0 5.75C0 4.784.784 4 1.75 4h12.5c.966 0 1.75.784 1.75 1.75v4.5A1.75 1.75 0 0 1 14.25 12H1.75A1.75 1.75 0 0 1 0 10.25ZM12 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM7 8a1 1 0 1 0 2 0 1 1 0 0 0-2 0ZM4 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z\"></path>","link":"<path d=\"m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z\"></path>","dot-fill":"<path d=\"M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z\"></path>","check-circle":"<path d=\"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z\"></path>","x-circle":"<path d=\"M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z\"></path>","alert":"<path d=\"M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z\"></path>","info":"<path d=\"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z\"></path>","rocket":"<path d=\"M14.064 0h.186C15.216 0 16 .784 16 1.75v.186a8.752 8.752 0 0 1-2.564 6.186l-.458.459c-.314.314-.641.616-.979.904v3.207c0 .608-.315 1.172-.833 1.49l-2.774 1.707a.749.749 0 0 1-1.11-.418l-.954-3.102a1.214 1.214 0 0 1-.145-.125L3.754 9.816a1.218 1.218 0 0 1-.124-.145L.528 8.717a.749.749 0 0 1-.418-1.11l1.71-2.774A1.748 1.748 0 0 1 3.31 4h3.204c.288-.338.59-.665.904-.979l.459-.458A8.749 8.749 0 0 1 14.064 0ZM8.938 3.623h-.002l-.458.458c-.76.76-1.437 1.598-2.02 2.5l-1.5 2.317 2.143 2.143 2.317-1.5c.902-.583 1.74-1.26 2.499-2.02l.459-.458a7.25 7.25 0 0 0 2.123-5.127V1.75a.25.25 0 0 0-.25-.25h-.186a7.249 7.249 0 0 0-5.125 2.123ZM3.56 14.56c-.732.732-2.334 1.045-3.005 1.148a.234.234 0 0 1-.201-.064.234.234 0 0 1-.064-.201c.103-.671.416-2.273 1.15-3.003a1.502 1.502 0 1 1 2.12 2.12Zm6.94-3.935c-.088.06-.177.118-.266.175l-2.35 1.521.548 1.783 1.949-1.2a.25.25 0 0 0 .119-.213ZM3.678 8.116 5.2 5.766c.058-.09.117-.178.176-.266H3.309a.25.25 0 0 0-.213.119l-1.2 1.95ZM12 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z\"></path>","history":"<path d=\"m.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z\"></path>","shield-check":"<path d=\"m8.533.133 5.25 1.68A1.75 1.75 0 0 1 15 3.48V7c0 1.566-.32 3.182-1.303 4.682-.983 1.498-2.585 2.813-5.032 3.855a1.697 1.697 0 0 1-1.33 0c-2.447-1.042-4.049-2.357-5.032-3.855C1.32 10.182 1 8.566 1 7V3.48a1.75 1.75 0 0 1 1.217-1.667l5.25-1.68a1.748 1.748 0 0 1 1.066 0Zm-.61 1.429.001.001-5.25 1.68a.251.251 0 0 0-.174.237V7c0 1.36.275 2.666 1.057 3.859.784 1.194 2.121 2.342 4.366 3.298a.196.196 0 0 0 .154 0c2.245-.957 3.582-2.103 4.366-3.297C13.225 9.666 13.5 8.358 13.5 7V3.48a.25.25 0 0 0-.174-.238l-5.25-1.68a.25.25 0 0 0-.153 0ZM11.28 6.28l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l.97.97 2.97-2.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z\"></path>","key":"<path d=\"M10.5 0a5.499 5.499 0 1 1-1.288 10.848l-.932.932a.749.749 0 0 1-.53.22H7v.75a.749.749 0 0 1-.22.53l-.5.5a.749.749 0 0 1-.53.22H5v.75a.749.749 0 0 1-.22.53l-.5.5a.749.749 0 0 1-.53.22h-2A1.75 1.75 0 0 1 0 14.25v-2c0-.199.079-.389.22-.53l4.932-4.932A5.5 5.5 0 0 1 10.5 0Zm-4 5.5c-.001.431.069.86.205 1.269a.75.75 0 0 1-.181.768L1.5 12.56v1.69c0 .138.112.25.25.25h1.69l.06-.06v-1.19a.75.75 0 0 1 .75-.75h1.19l.06-.06v-1.19a.75.75 0 0 1 .75-.75h1.19l1.023-1.025a.75.75 0 0 1 .768-.18A4 4 0 1 0 6.5 5.5ZM11 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z\"></path>","beaker":"<path d=\"M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z\"></path>","device-desktop":"<path d=\"M14.25 1c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 14.25 12h-3.727c.099 1.041.52 1.872 1.292 2.757A.752.752 0 0 1 11.25 16h-6.5a.75.75 0 0 1-.565-1.243c.772-.885 1.192-1.716 1.292-2.757H1.75A1.75 1.75 0 0 1 0 10.25v-7.5C0 1.784.784 1 1.75 1ZM1.75 2.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25ZM9.018 12H6.982a5.72 5.72 0 0 1-.765 2.5h3.566a5.72 5.72 0 0 1-.765-2.5Z\"></path>","workflow":"<path d=\"M0 1.75C0 .784.784 0 1.75 0h3.5C6.216 0 7 .784 7 1.75v3.5A1.75 1.75 0 0 1 5.25 7H4v4a1 1 0 0 0 1 1h4v-1.25C9 9.784 9.784 9 10.75 9h3.5c.966 0 1.75.784 1.75 1.75v3.5A1.75 1.75 0 0 1 14.25 16h-3.5A1.75 1.75 0 0 1 9 14.25v-.75H5A2.5 2.5 0 0 1 2.5 11V7h-.75A1.75 1.75 0 0 1 0 5.25Zm1.75-.25a.25.25 0 0 0-.25.25v3.5c0 .138.112.25.25.25h3.5a.25.25 0 0 0 .25-.25v-3.5a.25.25 0 0 0-.25-.25Zm9 9a.25.25 0 0 0-.25.25v3.5c0 .138.112.25.25.25h3.5a.25.25 0 0 0 .25-.25v-3.5a.25.25 0 0 0-.25-.25Z\"></path>","arrow-up":"<path d=\"M3.47 7.78a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0l4.25 4.25a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018L9 4.81v7.44a.75.75 0 0 1-1.5 0V4.81L4.53 7.78a.75.75 0 0 1-1.06 0Z\"></path>","arrow-down":"<path d=\"M13.03 8.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.47 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l2.97 2.97V3.75a.75.75 0 0 1 1.5 0v7.44l2.97-2.97a.75.75 0 0 1 1.06 0Z\"></path>","circle":"<path d=\"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z\"></path>","git-commit":"<path d=\"M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z\"></path>","stack":"<path d=\"M7.122.392a1.75 1.75 0 0 1 1.756 0l5.003 2.902c.83.481.83 1.68 0 2.162L8.878 8.358a1.75 1.75 0 0 1-1.756 0L2.119 5.456a1.251 1.251 0 0 1 0-2.162ZM8.125 1.69a.248.248 0 0 0-.25 0l-4.63 2.685 4.63 2.685a.248.248 0 0 0 .25 0l4.63-2.685ZM1.601 7.789a.75.75 0 0 1 1.025-.273l5.249 3.044a.248.248 0 0 0 .25 0l5.249-3.044a.75.75 0 0 1 .752 1.298l-5.248 3.044a1.75 1.75 0 0 1-1.756 0L1.874 8.814A.75.75 0 0 1 1.6 7.789Zm0 3.5a.75.75 0 0 1 1.025-.273l5.249 3.044a.248.248 0 0 0 .25 0l5.249-3.044a.75.75 0 0 1 .752 1.298l-5.248 3.044a1.75 1.75 0 0 1-1.756 0l-5.248-3.044a.75.75 0 0 1-.273-1.025Z\"></path>","flame":"<path d=\"M9.533.753V.752c.217 2.385 1.463 3.626 2.653 4.81C13.37 6.74 14.498 7.863 14.498 10c0 3.5-3 6-6.5 6S1.5 13.512 1.5 10c0-1.298.536-2.56 1.425-3.286.376-.308.862 0 1.035.454C4.46 8.487 5.581 8.419 6 8c.282-.282.341-.811-.003-1.5C4.34 3.187 7.035.75 8.77.146c.39-.137.726.194.763.607ZM7.998 14.5c2.832 0 5-1.98 5-4.5 0-1.463-.68-2.19-1.879-3.383l-.036-.037c-1.013-1.008-2.3-2.29-2.834-4.434-.322.256-.63.579-.864.953-.432.696-.621 1.58-.046 2.73.473.947.67 2.284-.278 3.232-.61.61-1.545.84-2.403.633a2.79 2.79 0 0 1-1.436-.874A3.198 3.198 0 0 0 3 10c0 2.53 2.164 4.5 4.998 4.5Z\"></path>","meter":"<path d=\"M8 1.5a6.5 6.5 0 1 0 6.016 4.035.75.75 0 0 1 1.388-.57 8 8 0 1 1-4.37-4.37.75.75 0 1 1-.569 1.389A6.473 6.473 0 0 0 8 1.5Zm6.28.22a.75.75 0 0 1 0 1.06l-4.063 4.064a2.5 2.5 0 1 1-1.06-1.06L13.22 1.72a.75.75 0 0 1 1.06 0ZM7 8a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z\"></path>","tasklist":"<path d=\"M2 2h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm4.655 8.595a.75.75 0 0 1 0 1.06L4.03 14.28a.75.75 0 0 1-1.06 0l-1.5-1.5a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l.97.97 2.095-2.095a.75.75 0 0 1 1.06 0ZM9.75 2.5h5.5a.75.75 0 0 1 0 1.5h-5.5a.75.75 0 0 1 0-1.5Zm0 5h5.5a.75.75 0 0 1 0 1.5h-5.5a.75.75 0 0 1 0-1.5Zm0 5h5.5a.75.75 0 0 1 0 1.5h-5.5a.75.75 0 0 1 0-1.5Zm-7.25-9v3h3v-3Z\"></path>","apps":"<path d=\"M1.5 3.25c0-.966.784-1.75 1.75-1.75h2.5c.966 0 1.75.784 1.75 1.75v2.5A1.75 1.75 0 0 1 5.75 7.5h-2.5A1.75 1.75 0 0 1 1.5 5.75Zm7 0c0-.966.784-1.75 1.75-1.75h2.5c.966 0 1.75.784 1.75 1.75v2.5a1.75 1.75 0 0 1-1.75 1.75h-2.5A1.75 1.75 0 0 1 8.5 5.75Zm-7 7c0-.966.784-1.75 1.75-1.75h2.5c.966 0 1.75.784 1.75 1.75v2.5a1.75 1.75 0 0 1-1.75 1.75h-2.5a1.75 1.75 0 0 1-1.75-1.75Zm7 0c0-.966.784-1.75 1.75-1.75h2.5c.966 0 1.75.784 1.75 1.75v2.5a1.75 1.75 0 0 1-1.75 1.75h-2.5a1.75 1.75 0 0 1-1.75-1.75ZM3.25 3a.25.25 0 0 0-.25.25v2.5c0 .138.112.25.25.25h2.5A.25.25 0 0 0 6 5.75v-2.5A.25.25 0 0 0 5.75 3Zm7 0a.25.25 0 0 0-.25.25v2.5c0 .138.112.25.25.25h2.5a.25.25 0 0 0 .25-.25v-2.5a.25.25 0 0 0-.25-.25Zm-7 7a.25.25 0 0 0-.25.25v2.5c0 .138.112.25.25.25h2.5a.25.25 0 0 0 .25-.25v-2.5a.25.25 0 0 0-.25-.25Zm7 0a.25.25 0 0 0-.25.25v2.5c0 .138.112.25.25.25h2.5a.25.25 0 0 0 .25-.25v-2.5a.25.25 0 0 0-.25-.25Z\"></path>","book":"<path d=\"M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z\"></path>","trophy":"<path d=\"M3.217 6.962A3.75 3.75 0 0 1 0 3.25v-.5C0 1.784.784 1 1.75 1h1.356c.228-.585.796-1 1.462-1h6.864c.647 0 1.227.397 1.462 1h1.356c.966 0 1.75.784 1.75 1.75v.5a3.75 3.75 0 0 1-3.217 3.712 5.014 5.014 0 0 1-2.771 3.117l.144 1.446c.005.05.03.12.114.204.086.087.217.17.373.227.283.103.618.274.89.568.285.31.467.723.467 1.226v.75h1.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H4v-.75c0-.503.182-.916.468-1.226.27-.294.606-.465.889-.568.139-.048.266-.126.373-.227.084-.085.109-.153.114-.204l.144-1.446a5.015 5.015 0 0 1-2.77-3.117ZM4.5 1.568V5.5a3.5 3.5 0 1 0 7 0V1.568a.068.068 0 0 0-.068-.068H4.568a.068.068 0 0 0-.068.068Zm2.957 8.902-.12 1.204c-.093.925-.858 1.47-1.467 1.691a.766.766 0 0 0-.3.176c-.037.04-.07.093-.07.21v.75h5v-.75c0-.117-.033-.17-.07-.21a.766.766 0 0 0-.3-.176c-.609-.221-1.374-.766-1.466-1.69l-.12-1.204a5.064 5.064 0 0 1-1.087 0ZM13 2.5v2.872a2.25 2.25 0 0 0 1.5-2.122v-.5a.25.25 0 0 0-.25-.25H13Zm-10 0H1.75a.25.25 0 0 0-.25.25v.5c0 .98.626 1.813 1.5 2.122Z\"></path>","list-unordered":"<path d=\"M5.75 2.5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5Zm0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5Zm0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5ZM2 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm1-6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM2 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z\"></path>","eye":"<path d=\"M8 2c1.981 0 3.671.992 4.933 2.078 1.27 1.091 2.187 2.345 2.637 3.023a1.62 1.62 0 0 1 0 1.798c-.45.678-1.367 1.932-2.637 3.023C11.67 13.008 9.981 14 8 14c-1.981 0-3.671-.992-4.933-2.078C1.797 10.83.88 9.576.43 8.898a1.62 1.62 0 0 1 0-1.798c.45-.677 1.367-1.931 2.637-3.022C4.33 2.992 6.019 2 8 2ZM1.679 7.932a.12.12 0 0 0 0 .136c.411.622 1.241 1.75 2.366 2.717C5.176 11.758 6.527 12.5 8 12.5c1.473 0 2.825-.742 3.955-1.715 1.124-.967 1.954-2.096 2.366-2.717a.12.12 0 0 0 0-.136c-.412-.621-1.242-1.75-2.366-2.717C10.824 4.242 9.473 3.5 8 3.5c-1.473 0-2.825.742-3.955 1.715-1.124.967-1.954 2.096-2.366 2.717ZM8 10a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 10Z\"></path>","archive":"<path d=\"M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v1.5A1.75 1.75 0 0 1 14.25 6H1.75A1.75 1.75 0 0 1 0 4.25ZM1.75 7a.75.75 0 0 1 .75.75v5.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-5.5a.75.75 0 0 1 1.5 0v5.5A1.75 1.75 0 0 1 13.25 15H2.75A1.75 1.75 0 0 1 1 13.25v-5.5A.75.75 0 0 1 1.75 7Zm0-4.5a.25.25 0 0 0-.25.25v1.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-1.5a.25.25 0 0 0-.25-.25ZM6.25 8h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5Z\"></path>","comment":"<path d=\"M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z\"></path>","git-pull-request":"<path d=\"M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z\"></path>","issue-closed":"<path d=\"M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z\"></path><path d=\"M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z\"></path>","dot":"<path d=\"M4 8a4 4 0 1 1 8 0 4 4 0 0 1-8 0Zm4-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z\"></path>","question":"<path d=\"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.92 6.085h.001a.749.749 0 1 1-1.342-.67c.169-.339.436-.701.849-.977C6.845 4.16 7.369 4 8 4a2.756 2.756 0 0 1 1.637.525c.503.377.863.965.863 1.725 0 .448-.115.83-.329 1.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6.24 6.24 0 0 0-.26.16.952.952 0 0 0-.276.245.75.75 0 0 1-1.248-.832c.184-.264.42-.489.692-.661.103-.067.207-.132.313-.195l.007-.004c.1-.061.182-.11.258-.161a.969.969 0 0 0 .277-.245C8.96 6.514 9 6.427 9 6.25a.612.612 0 0 0-.262-.525A1.27 1.27 0 0 0 8 5.5c-.369 0-.595.09-.74.187a1.01 1.01 0 0 0-.34.398ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z\"></path>","bell":"<path d=\"M8 16a2 2 0 0 0 1.985-1.75c.017-.137-.097-.25-.235-.25h-3.5c-.138 0-.252.113-.235.25A2 2 0 0 0 8 16ZM3 5a5 5 0 0 1 10 0v2.947c0 .05.015.098.042.139l1.703 2.555A1.519 1.519 0 0 1 13.482 13H2.518a1.516 1.516 0 0 1-1.263-2.36l1.703-2.554A.255.255 0 0 0 3 7.947Zm5-3.5A3.5 3.5 0 0 0 4.5 5v2.947c0 .346-.102.683-.294.97l-1.703 2.556a.017.017 0 0 0-.003.01l.001.006c0 .002.002.004.004.006l.006.004.007.001h10.964l.007-.001.006-.004.004-.006.001-.007a.017.017 0 0 0-.003-.01l-1.703-2.554a1.745 1.745 0 0 1-.294-.97V5A3.5 3.5 0 0 0 8 1.5Z\"></path>","download":"<path d=\"M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z\"></path><path d=\"M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z\"></path>","kebab-horizontal":"<path d=\"M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z\"></path>","repo-push":"<path d=\"M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V1.5h-8a1 1 0 0 0-1 1v6.708A2.493 2.493 0 0 1 4.5 9h2.25a.75.75 0 0 1 0 1.5H4.5a1 1 0 0 0 0 2h4.75a.75.75 0 0 1 0 1.5H4.5A2.5 2.5 0 0 1 2 11.5Zm12.23 7.79h-.001l-1.224-1.224v6.184a.75.75 0 0 1-1.5 0V9.066L10.28 10.29a.75.75 0 0 1-1.06-1.061l2.505-2.504a.75.75 0 0 1 1.06 0L15.29 9.23a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018Z\"></path>","checklist":"<path d=\"M2.5 1.75v11.5c0 .138.112.25.25.25h3.17a.75.75 0 0 1 0 1.5H2.75A1.75 1.75 0 0 1 1 13.25V1.75C1 .784 1.784 0 2.75 0h8.5C12.216 0 13 .784 13 1.75v7.736a.75.75 0 0 1-1.5 0V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25Zm13.274 9.537v-.001l-4.557 4.45a.75.75 0 0 1-1.055-.008l-1.943-1.95a.75.75 0 0 1 1.062-1.058l1.419 1.425 4.026-3.932a.75.75 0 1 1 1.048 1.074ZM4.75 4h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM4 7.75A.75.75 0 0 1 4.75 7h2a.75.75 0 0 1 0 1.5h-2A.75.75 0 0 1 4 7.75Z\"></path>"};
+
+/* ---------- Helpers ---------- */
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function attr(s){ return esc(s).replace(/\n/g,'&#10;'); }
+function icon(name, size, cls){
+  const p = ICONS[name] || '';
+  return '<svg class="oct' + (cls ? ' ' + cls : '') + '" aria-hidden="true" viewBox="0 0 16 16" width="' + (size || 16) + '" height="' + (size || 16) + '" fill="currentColor">' + p + '</svg>';
+}
+function fmt(n){ return Number(n || 0).toLocaleString('en-US'); }
+
+/* ---------- i18n ---------- */
+const STR = {
+  zh: {
+    'tab.repos': '仓库', 'tab.runners': 'Runners', 'tab.insights': '代码统计',
+    'tab.online_note': '{n} 在线',
+    'hdr.search': '搜索仓库',
+    'hdr.refresh': '刷新',
+    'hdr.views': '视图',
+    'hdr.account': '账号菜单',
+    'user.sub.classic': 'Classic Token · {scopes}',
+    'user.sub.fine': 'Fine-grained Token',
+    'user.refresh': '刷新数据',
+    'user.signout': '退出登录',
+    'login.title': '连接 GitHub',
+    'login.sub': '在 Larry Agent 中查看你的仓库、Actions Runner 与代码统计。',
+    'login.github': '使用 GitHub 登录',
+    'login.pat': '使用 Personal Access Token',
+    'login.foot': '通过 OAuth Device Flow 授权，无需 Client Secret；令牌仅保存在本机插件数据目录。',
+    'clientid.title': 'OAuth App Client ID',
+    'clientid.sub': '使用你自己的 GitHub OAuth App（需勾选 Enable Device Flow），无需 Client Secret。',
+    'clientid.placeholder': 'Client ID',
+    'clientid.continue': '继续',
+    'clientid.create': '创建 OAuth App',
+    'clientid.need': '请输入 Client ID',
+    'clientid.invalid': 'Client ID 无效，请检查后重试。',
+    'clientid.disabled': '该 OAuth App 未启用 Device Flow。',
+    'device.title': '输入设备代码',
+    'device.sub': '在浏览器打开的 GitHub 页面中输入下面的代码并确认授权。',
+    'device.copy': '复制',
+    'device.waiting': '等待授权…',
+    'device.open': '打开 github.com/login/device',
+    'device.check': '我已授权，立即检查',
+    'device.expired': '授权已取消或设备代码已过期，请重试。',
+    'back': '返回',
+    'pat.title': 'Personal Access Token',
+    'pat.sub': '粘贴具有 <code>repo</code>、<code>read:org</code> 权限的 Classic 或 Fine-grained Token。',
+    'pat.connect': '连接',
+    'pat.need': '请输入 Token',
+    'pat.invalid': 'Token 无效或已过期，请检查后重试。',
+    'repo.private': '私有', 'repo.public': '公开', 'repo.fork': 'Fork',
+    'repo.updated': '更新于 {when}',
+    'repos.total': '共 {n} 个仓库',
+    'repos.filtered': '{n} / {total} 个仓库',
+    'repos.empty': '没有匹配的仓库',
+    'repos.clear': '清除筛选',
+    'repos.filter.all': '全部',
+    'repos.filter.vis': '可见性筛选',
+    'repos.sort': '排序：{v}',
+    'sort.pushed': '最近推送', 'sort.name': '名称', 'sort.stars': 'Stars',
+    'detail.back': '返回仓库列表',
+    'detail.forked_from': 'fork 自 {repo}',
+    'detail.no_runners': '该仓库未绑定 Runner',
+    'detail.runner_no_access': '需要仓库管理员权限才能查看该仓库的 Runner。',
+    'detail.attached_runners': '关联 Runner',
+    'detail.view_stats': '在代码统计中查看',
+    'detail.open_github': '在 GitHub 打开',
+    'tile.commits': '提交',
+    'tile.additions': '新增行',
+    'tile.deletions': '删除行',
+    'tile.contributors': '贡献者',
+    'period.last': '近 {p}',
+    'card.languages': '语言构成',
+    'card.languages_meta': '{n} 种语言',
+    'card.no_languages': '暂无语言数据',
+    'lang.bar_tip': '{name}\n{pct}%',
+    'runner.all': '全部 Runner',
+    'runner.online': '在线', 'runner.offline': '离线', 'runner.busy': '忙碌', 'runner.idle': '空闲',
+    'runner.scope.all': '全部', 'runner.scope.org': '组织', 'runner.scope.repo': '仓库',
+    'runner.scope_aria': '范围筛选',
+    'tag.org': '组织', 'tag.repo': '仓库',
+    'runner.count': '{n} 台',
+    'runner.group_meta': '{n} 台 · {m} 在线',
+    'runner.empty': '该范围内没有 Runner',
+    'runner.kv.name': '机器名称',
+    'runner.kv.os': '操作系统',
+    'runner.kv.group': '运行器组',
+    'runner.kv.version': 'Runner 版本',
+    'runner.kv.scope.org': '所属组织',
+    'runner.kv.scope.repo': '所属仓库',
+    'runner.kv.ephemeral': '临时 Runner',
+    'runner.kv.labels': '标签',
+    'runner.yes': '是', 'runner.no': '否',
+    'ins.scope.all': '全部仓库',
+    'ins.period_aria': '时间范围',
+    'ins.commits_sub': '近 {p} · {n} 个仓库',
+    'ins.lines': '代码行',
+    'ins.activity': '提交活动',
+    'ins.activity_meta': '近 {p} · {n} 周',
+    'ins.diff': '代码增减',
+    'ins.additions': '新增', 'ins.deletions': '删除',
+    'ins.contributors_meta': '{n} 人',
+    'ins.no_contributors': '该时间范围内没有贡献者数据',
+    'ins.no_repos': '没有可统计的仓库',
+    'ins.failed_note': '{n} 个仓库的统计暂不可用',
+    'contrib.commits': '{n} 次提交',
+    'chart.commit_tip_title': '{date} 当周',
+    'chart.commit_tip_count': '提交 {n}',
+    'chart.tip_delta': '+{add} / −{del}',
+    'chart.diff_tip_add': '+{add} 新增',
+    'chart.diff_tip_del': '−{del} 删除',
+    'chart.commit_aria': '每周提交数',
+    'chart.diff_aria': '代码新增与删除',
+    'month.short': '{m}月',
+    'time.just_now': '刚刚',
+    'time.minutes': '{n} 分钟前',
+    'time.hours': '{n} 小时前',
+    'time.days': '{n} 天前',
+    'time.weeks': '{n} 周前',
+    'time.months': '{n} 个月前',
+    'time.years': '{n} 年前',
+    'toast.connected': '已连接 GitHub · {login}',
+    'toast.refreshed': '已刷新',
+    'toast.copied': '已复制设备代码',
+    'toast.selected': '已选择代码：{code}',
+    'toast.device_code': '设备代码：{code}',
+    'toast.signed_out': '已退出登录',
+    'error.load_title': '加载失败',
+    'error.retry': '重试',
+    'loading': '加载中…',
+  },
+  en: {
+    'tab.repos': 'Repositories', 'tab.runners': 'Runners', 'tab.insights': 'Code stats',
+    'tab.online_note': '{n} online',
+    'hdr.search': 'Search repositories',
+    'hdr.refresh': 'Refresh',
+    'hdr.views': 'Views',
+    'hdr.account': 'Account menu',
+    'user.sub.classic': 'Classic token · {scopes}',
+    'user.sub.fine': 'Fine-grained token',
+    'user.refresh': 'Refresh data',
+    'user.signout': 'Sign out',
+    'login.title': 'Connect GitHub',
+    'login.sub': 'View your repositories, Actions runners and code stats inside Larry Agent.',
+    'login.github': 'Sign in with GitHub',
+    'login.pat': 'Use a Personal Access Token',
+    'login.foot': 'Authorizes via OAuth Device Flow with no client secret; the token is stored only in the local plugin data directory.',
+    'clientid.title': 'OAuth App Client ID',
+    'clientid.sub': 'Use your own GitHub OAuth App (Enable Device Flow). No client secret is needed.',
+    'clientid.placeholder': 'Client ID',
+    'clientid.continue': 'Continue',
+    'clientid.create': 'Create an OAuth App',
+    'clientid.need': 'Enter a client ID',
+    'clientid.invalid': 'That client ID is not valid. Check it and try again.',
+    'clientid.disabled': 'Device Flow is not enabled for this OAuth App.',
+    'device.title': 'Enter device code',
+    'device.sub': 'Enter the code below on the GitHub page that opened in your browser, then approve access.',
+    'device.copy': 'Copy',
+    'device.waiting': 'Waiting for authorization…',
+    'device.open': 'Open github.com/login/device',
+    'device.check': "I've authorized — check now",
+    'device.expired': 'Authorization was cancelled or the code expired. Try again.',
+    'back': 'Back',
+    'pat.title': 'Personal Access Token',
+    'pat.sub': 'Paste a classic or fine-grained token with <code>repo</code> and <code>read:org</code> access.',
+    'pat.connect': 'Connect',
+    'pat.need': 'Enter a token',
+    'pat.invalid': 'That token is invalid or expired. Check it and try again.',
+    'repo.private': 'Private', 'repo.public': 'Public', 'repo.fork': 'Fork',
+    'repo.updated': 'Updated {when}',
+    'repos.total': '{n} repositories',
+    'repos.total.one': '{n} repository',
+    'repos.filtered': '{n} of {total}',
+    'repos.empty': 'No matching repositories',
+    'repos.clear': 'Clear filters',
+    'repos.filter.all': 'All',
+    'repos.filter.vis': 'Visibility filter',
+    'repos.sort': 'Sort: {v}',
+    'sort.pushed': 'Last pushed', 'sort.name': 'Name', 'sort.stars': 'Stars',
+    'detail.back': 'Back to repositories',
+    'detail.forked_from': 'forked from {repo}',
+    'detail.no_runners': 'No runners attached to this repository',
+    'detail.runner_no_access': 'Repository admin access is required to view its runners.',
+    'detail.attached_runners': 'Attached runners',
+    'detail.view_stats': 'View in code stats',
+    'detail.open_github': 'Open on GitHub',
+    'tile.commits': 'Commits',
+    'tile.additions': 'Additions',
+    'tile.deletions': 'Deletions',
+    'tile.contributors': 'Contributors',
+    'period.last': 'Last {p}',
+    'card.languages': 'Languages',
+    'card.languages_meta': '{n} languages',
+    'card.languages_meta.one': '{n} language',
+    'card.no_languages': 'No language data yet',
+    'lang.bar_tip': '{name}\n{pct}%',
+    'runner.all': 'All runners',
+    'runner.online': 'Online', 'runner.offline': 'Offline', 'runner.busy': 'Busy', 'runner.idle': 'Idle',
+    'runner.scope.all': 'All', 'runner.scope.org': 'Org', 'runner.scope.repo': 'Repo',
+    'runner.scope_aria': 'Scope filter',
+    'tag.org': 'Org', 'tag.repo': 'Repo',
+    'runner.count': '{n} runners',
+    'runner.count.one': '{n} runner',
+    'runner.group_meta': '{n} runners · {m} online',
+    'runner.group_meta.one': '{n} runner · {m} online',
+    'runner.empty': 'No runners in this scope',
+    'runner.kv.name': 'Machine name',
+    'runner.kv.os': 'OS',
+    'runner.kv.group': 'Runner group',
+    'runner.kv.version': 'Runner version',
+    'runner.kv.scope.org': 'Organization',
+    'runner.kv.scope.repo': 'Repository',
+    'runner.kv.ephemeral': 'Ephemeral runner',
+    'runner.kv.labels': 'Labels',
+    'runner.yes': 'Yes', 'runner.no': 'No',
+    'ins.scope.all': 'All repositories',
+    'ins.period_aria': 'Time range',
+    'ins.commits_sub': 'Last {p} · {n} repositories',
+    'ins.commits_sub.one': 'Last {p} · {n} repository',
+    'ins.lines': 'lines of code',
+    'ins.activity': 'Commit activity',
+    'ins.activity_meta': 'Last {p} · {n} weeks',
+    'ins.diff': 'Additions & deletions',
+    'ins.additions': 'Additions', 'ins.deletions': 'Deletions',
+    'ins.contributors_meta': '{n} contributors',
+    'ins.contributors_meta.one': '{n} contributor',
+    'ins.no_contributors': 'No contributors in this time range',
+    'ins.no_repos': 'No repositories to measure',
+    'ins.failed_note': 'Stats for {n} repositories are not ready yet',
+    'contrib.commits': '{n} commits',
+    'contrib.commits.one': '{n} commit',
+    'chart.commit_tip_title': 'Week of {date}',
+    'chart.commit_tip_count': '{n} commits',
+    'chart.tip_delta': '+{add} / −{del}',
+    'chart.diff_tip_add': '+{add} added',
+    'chart.diff_tip_del': '−{del} deleted',
+    'chart.commit_aria': 'Weekly commits',
+    'chart.diff_aria': 'Code additions and deletions',
+    'month.short': '{m}',
+    'time.just_now': 'just now',
+    'time.minutes': '{n}m ago',
+    'time.hours': '{n}h ago',
+    'time.days': '{n}d ago',
+    'time.weeks': '{n}w ago',
+    'time.months': '{n}mo ago',
+    'time.years': '{n}y ago',
+    'toast.connected': 'Connected to GitHub · {login}',
+    'toast.refreshed': 'Refreshed',
+    'toast.copied': 'Device code copied',
+    'toast.selected': 'Selected code: {code}',
+    'toast.device_code': 'Device code: {code}',
+    'toast.signed_out': 'Signed out',
+    'error.load_title': 'Failed to load',
+    'error.retry': 'Retry',
+    'loading': 'Loading…',
+  },
+};
+const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function t(key, vars){
+  const table = STR[state.lang] || STR.zh;
+  let s = table[key];
+  if (s == null && key.endsWith('.one')) s = table[key.slice(0, -4)];
+  if (s == null) s = STR.zh[key];
+  if (s == null) s = key;
+  if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+function tn(n, key, vars){ return t(key + (Number(n) === 1 ? '.one' : ''), Object.assign({ n }, vars || {})); }
+function L(v){ return (v && typeof v === 'object') ? ((state.lang in v) ? v[state.lang] : v.zh) : v; }
+function monthShort(d){ return state.lang === 'en' ? MONTHS_EN[d.getMonth()] : t('month.short', { m: d.getMonth() + 1 }); }
+function fmtDate(d){ return state.lang === 'en' ? (MONTHS_EN[d.getMonth()] + ' ' + d.getDate()) : ((d.getMonth() + 1) + '月' + d.getDate() + '日'); }
+
+/* ---------- Constants ---------- */
+const LANG_COLORS = {
+  'C++':'#f34b7d','C#':'#178600','HLSL':'#aace60','Python':'#3572A5','PowerShell':'#012456','Shell':'#89e051',
+  'TypeScript':'#3178c6','JavaScript':'#f1e05a','HTML':'#e34c26','CSS':'#663399','Rust':'#dea584','CMake':'#DA3434',
+  'Go':'#00ADD8','Java':'#b07219','Kotlin':'#A97BFF','Swift':'#F05138','Ruby':'#701516','PHP':'#4F5D95','C':'#555555',
+  'Objective-C':'#438eff','Lua':'#000080','Dockerfile':'#384d54','Vue':'#41b883','SCSS':'#c6538c','Jupyter Notebook':'#DA5B0B'
+};
+const PERIODS = [
+  { value: 30, label: { zh: '30 天', en: '30 days' } },
+  { value: 90, label: { zh: '90 天', en: '90 days' } },
+  { value: 180, label: { zh: '6 个月', en: '6 months' } },
+  { value: 365, label: { zh: '1 年', en: '1 year' } },
+];
+const OAUTH_APP_URL = 'https://github.com/settings/applications/new';
+
+/* ---------- State ---------- */
+const state = {
+  mode: 'loading', // loading | signed_out | signed_in | error
+  loading: true, refreshing: false, error: null,
+  auth: null, account: null,
+  repos: [], orgs: [], reposError: null,
+  pendingDevice: null, loginStep: 'idle', loginError: '', loginBusy: '',
+  clientIdInput: '', patInput: '',
+  view: 'repos', menu: null,
+  openRepo: null, repoFilter: 'all', repoSort: 'pushed', repoQuery: '',
+  runners: null, runnersLoading: false, runnersError: null,
+  runnerScope: 'all', openRunner: null,
+  insights: null, insightsLoading: false, insightsError: null,
+  insightsRepo: 'all', period: 180,
+  repoDetail: null, repoDetailLoading: false, repoDetailError: null,
+  theme: 'dark', lang: 'zh',
+};
+(function initPrefs(){
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches && !window.matchMedia('(prefers-color-scheme: dark)').matches) state.theme = 'light';
+    const nl = (navigator.language || 'zh').toLowerCase();
+    state.lang = nl.startsWith('zh') ? 'zh' : 'en';
+  } catch (e) {}
+})();
+
+/* ---------- Time ---------- */
+function relTime(ms){
+  if (!ms || !Number.isFinite(ms)) return '';
+  let diff = Date.now() - ms;
+  if (diff < 0) diff = 0;
+  const min = 60000, hr = 3600000, day = 86400000;
+  if (diff < min) return t('time.just_now');
+  if (diff < hr) return t('time.minutes', { n: Math.floor(diff / min) });
+  if (diff < day) return t('time.hours', { n: Math.floor(diff / hr) });
+  if (diff < 7 * day) return t('time.days', { n: Math.floor(diff / day) });
+  if (diff < 30 * day) return t('time.weeks', { n: Math.floor(diff / (7 * day)) });
+  if (diff < 365 * day) return t('time.months', { n: Math.max(1, Math.floor(diff / (30.44 * day))) });
+  return t('time.years', { n: Math.max(1, Math.floor(diff / (365.25 * day))) });
+}
+function periodLabel(days){
+  const p = PERIODS.find(x => x.value === Number(days));
+  return p ? L(p.label) : (Number(days) + 'd');
+}
+
+/* ---------- Avatars ---------- */
+function hueFor(login){ let h=0; for (let i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; return h % 360; }
+function avStyle(login, size){ return '--s:' + size + 'px;background:hsl(' + hueFor(login || '?') + ' 42% 46%)'; }
+function initials(login){ return String(login || '?').replace(/\[bot\]$/,'').slice(0,2).toUpperCase() || '?'; }
+// Only GitHub's avatar CDN is allowed as a remote image (also declared in the
+// resource _meta.ui.csp.resourceDomains served by src/server.mjs).
+const AVATAR_HOST = 'avatars.githubusercontent.com';
+const avatarFailed = new Set();
+function safeAvatarUrl(url){
+  try {
+    const u = new URL(String(url || ''));
+    return u.protocol === 'https:' && u.hostname === AVATAR_HOST && !u.username && !u.password ? u.href : '';
+  } catch { return ''; }
+}
+function avatarHtml(login, size, avatarUrl){
+  const src = safeAvatarUrl(avatarUrl);
+  const fallback = '<span class="avatar" style="' + avStyle(login, size) + '">' + esc(initials(login)) + '</span>';
+  if (!src || avatarFailed.has(src)) return fallback;
+  return '<span class="avatar-wrap" style="--s:' + size + 'px">' + fallback +
+    '<img class="avatar-img" src="' + attr(src) + '" alt="" width="' + size + '" height="' + size + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-avatar="' + attr(src) + '">' +
+    '</span>';
+}
+
+/* ---------- Shared bits ---------- */
+function visChip(r){
+  if (r.private) return '<span class="chip vis">' + icon('lock', 12) + t('repo.private') + '</span>';
+  return '<span class="chip vis">' + icon('globe', 12) + t('repo.public') + '</span>';
+}
+function langDot(lang){ return '<i class="lang-dot" style="background:' + (LANG_COLORS[lang] || '#8b949e') + '"></i>'; }
+function niceMax(v){
+  if (v <= 10) return Math.max(2, Math.ceil(v / 2) * 2);
+  const pow = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / pow;
+  const m = n <= 1 ? 1 : n <= 1.2 ? 1.2 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 6 ? 6 : n <= 8 ? 8 : 10;
+  return m * pow;
+}
+
+/* ---------- Charts ---------- */
+function buildCommitChart(series){
+  const W = 640, H = 168, ml = 34, mr = 6, mt = 8, mb = 22;
+  const iw = W - ml - mr, ih = H - mt - mb;
+  const max = niceMax(Math.max(1, ...series.map(d => d.commits)));
+  const slot = iw / series.length;
+  const bw = Math.max(3, Math.min(16, slot * 0.62));
+  let g = '';
+  [0, 0.5, 1].forEach(v => {
+    const y = mt + ih - ih * v;
+    g += '<line class="grid-line" x1="' + ml + '" y1="' + y.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + y.toFixed(1) + '"/>';
+    g += '<text class="axis-text" x="' + (ml - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + fmt(Math.round(max * v)) + '</text>';
+  });
+  series.forEach((d, i) => {
+    const h = d.commits / max * ih;
+    if (d.commits > 0){
+      const x = ml + i * slot + (slot - bw) / 2;
+      const y = mt + ih - h;
+      g += '<rect class="bar-commit" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="1"/>';
+    }
+  });
+  let lastMonth = -1, lastIdx = -10;
+  series.forEach((d, i) => {
+    const m = d.date.getMonth();
+    if (m !== lastMonth && i - lastIdx >= 4 && i <= series.length - 2){
+      const x = ml + i * slot + slot / 2;
+      g += '<text class="axis-text" x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(monthShort(d.date)) + '</text>';
+      lastMonth = m; lastIdx = i;
+    }
+  });
+  series.forEach((d, i) => {
+    const tip = t('chart.commit_tip_title', { date: fmtDate(d.date) }) + '\n' + t('chart.commit_tip_count', { n: fmt(d.commits) }) + '\n' + t('chart.tip_delta', { add: fmt(d.ins), del: fmt(d.del) });
+    g += '<rect class="hit" x="' + (ml + i * slot).toFixed(1) + '" y="' + mt + '" width="' + slot.toFixed(1) + '" height="' + ih + '" data-tip="' + attr(tip) + '"/>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(t('chart.commit_aria')) + '">' + g + '</svg>';
+}
+function buildDiffChart(series){
+  const W = 640, H = 168, ml = 42, mr = 6, mt = 8, mb = 22;
+  const iw = W - ml - mr, ih = H - mt - mb;
+  const half = ih / 2, mid = mt + half;
+  const max = niceMax(Math.max(1, ...series.flatMap(d => [d.ins, d.del])));
+  const slot = iw / series.length;
+  const bw = Math.max(3, Math.min(16, slot * 0.62));
+  let g = '';
+  [[mt, '+' + fmt(max)], [mid, '0'], [mt + ih, '−' + fmt(max)]].forEach(([y, tx]) => {
+    g += '<line class="grid-line" x1="' + ml + '" y1="' + y.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + y.toFixed(1) + '"/>';
+    g += '<text class="axis-text" x="' + (ml - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + tx + '</text>';
+  });
+  g += '<line class="zero-line" x1="' + ml + '" y1="' + mid.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + mid.toFixed(1) + '"/>';
+  series.forEach((d, i) => {
+    const x = ml + i * slot + (slot - bw) / 2;
+    const ha = d.ins / max * half;
+    const hd = d.del / max * half;
+    if (d.ins > 0) g += '<rect class="bar-add" x="' + x.toFixed(1) + '" y="' + (mid - ha).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, ha).toFixed(1) + '" rx="1"/>';
+    if (d.del > 0) g += '<rect class="bar-del" x="' + x.toFixed(1) + '" y="' + mid.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, hd).toFixed(1) + '" rx="1"/>';
+  });
+  series.forEach((d, i) => {
+    const tip = t('chart.commit_tip_title', { date: fmtDate(d.date) }) + '\n' + t('chart.diff_tip_add', { add: fmt(d.ins) }) + '\n' + t('chart.diff_tip_del', { del: fmt(d.del) });
+    g += '<rect class="hit" x="' + (ml + i * slot).toFixed(1) + '" y="' + mt + '" width="' + slot.toFixed(1) + '" height="' + ih + '" data-tip="' + attr(tip) + '"/>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(t('chart.diff_aria')) + '">' + g + '</svg>';
+}
+function sparkSvg(values){
+  const W = 72, H = 20, n = values.length;
+  const pts = values.map((v, i) => [1 + i * (W - 2) / (n - 1), H - 2 - v * (H - 6)]);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = 'M ' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ') + ' L ' + W + ' ' + (H - 1) + ' L 1 ' + (H - 1) + ' Z';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><path d="' + area + '"/><polyline points="' + line + '"/></svg>';
+}
+function langBarHtml(langs){
+  const sum = langs.reduce((a,l)=>a+l.pct,0) || 1;
+  return '<div class="langbar">' + langs.map(l =>
+    '<span style="width:' + (l.pct / sum * 100).toFixed(2) + '%;background:' + (LANG_COLORS[l.name] || '#8b949e') + '" data-tip="' + attr(t('lang.bar_tip', { name: l.name, pct: l.pct.toFixed(1) })) + '"></span>'
+  ).join('') + '</div>';
+}
+function langLegendHtml(langs){
+  return '<div class="lang-legend">' + langs.map(l =>
+    '<div class="lang-item"><i class="lang-dot" style="background:' + (LANG_COLORS[l.name] || '#8b949e') + '"></i><span class="lang-name">' + esc(l.name) + '</span><span class="lang-pct">' + l.pct.toFixed(1) + '%</span></div>'
+  ).join('') + '</div>';
+}
+function tileHtml(tl){
+  return '<div class="tile"><div class="tile-label">' + icon(tl.icon, 14, tl.iconClass || '') + '<span>' + esc(tl.label) + '</span></div>' +
+    '<div class="tile-value' + (tl.valueClass ? ' ' + tl.valueClass : '') + '">' + esc(tl.value) + '</div>' +
+    (tl.sub ? '<div class="tile-sub">' + esc(tl.sub) + '</div>' : '') + '</div>';
+}
+function skeletonBlocks(){
+  return '<div class="sk-tiles"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>' +
+    '<div class="sk" style="height:190px;margin-top:12px"></div>' +
+    '<div class="sk" style="height:190px;margin-top:12px"></div>';
+}
+function errorBanner(msg, retryAct){
+  if (!msg) return '';
+  return '<div class="login-error">' + icon('alert', 14) + '<span style="flex:1">' + esc(msg) + '</span>' +
+    (retryAct ? '<button type="button" class="btn btn-sm" data-act="' + retryAct + '">' + t('error.retry') + '</button>' : '') + '</div>';
+}
+
+/* ---------- MCP App SEP-1865 RPC bridge ---------- */
+let rpcSeq = 1;
+const pendingRpc = new Map();
+function hostRpc(method, params = {}, timeoutMs = 30000){
+  if (window.parent === window) return Promise.reject(new Error('No MCP App host'));
+  return new Promise((resolve, reject) => {
+    const id = rpcSeq++;
+    const timer = setTimeout(() => {
+      if (pendingRpc.delete(id)) reject(new Error('Host RPC timeout: ' + method));
+    }, timeoutMs);
+    pendingRpc.set(id, { resolve, reject, timer });
+    try { window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*'); }
+    catch (err) { clearTimeout(timer); pendingRpc.delete(id); reject(err); }
+  });
+}
+function parseToolPayload(res){
+  if (!res) return null;
+  if (res.isError){
+    const txt = res.content?.find?.(c => c.type === 'text')?.text || 'Tool failed';
+    try { const parsed = JSON.parse(txt); throw new Error(parsed?.error || txt); }
+    catch (e){ if (e instanceof SyntaxError) throw new Error(txt); throw e; }
+  }
+  const text = res.structuredContent ? JSON.stringify(res.structuredContent) : res.content?.find?.(c => c.type === 'text')?.text;
+  if (!text) return null;
+  try { return JSON.parse(text); } catch (e) { return text; }
+}
+async function appCall(name, args = {}, timeoutMs = 35000){
+  const res = await hostRpc('tools/call', { name, arguments: args }, timeoutMs);
+  return parseToolPayload(res);
+}
+function openExternal(url){
+  if (!url) return;
+  hostRpc('ui/open-link', { url }, 5000).catch(() => {});
+}
+function applyHostContext(ctx){
+  if (!ctx || typeof ctx !== 'object') return;
+  if (ctx.theme === 'light' || ctx.theme === 'dark') state.theme = ctx.theme;
+  const loc = ctx.locale || ctx.language;
+  if (typeof loc === 'string' && loc) state.lang = loc.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  render();
+}
+window.addEventListener('message', (ev) => {
+  const msg = ev.data;
+  if (!msg || msg.jsonrpc !== '2.0') return;
+  if (msg.id != null && pendingRpc.has(msg.id)){
+    const p = pendingRpc.get(msg.id);
+    pendingRpc.delete(msg.id);
+    clearTimeout(p.timer);
+    if (msg.error) p.reject(new Error(msg.error.message || 'Host RPC error'));
+    else p.resolve(msg.result);
+    return;
+  }
+  if (msg.method === 'ui/notifications/host-context-changed'){
+    applyHostContext(msg.params);
+  } else if (msg.method === 'ui/notifications/tool-result'){
+    try {
+      const parsed = parseToolPayload(msg.params);
+      if (parsed && typeof parsed === 'object' && 'mode' in parsed){
+        bootLoaded = true;
+        applyState(parsed);
+        state.loading = false; state.refreshing = false;
+        render();
+      }
+    } catch (err) {
+      state.loading = false; state.mode = 'error'; state.error = err instanceof Error ? err.message : String(err);
+      render();
+    }
+  }
+});
+
+/* ---------- State sync / data loaders ---------- */
+let bootLoaded = false;
+let devicePollTimer = null;
+function stopDevicePoll(){ if (devicePollTimer){ clearInterval(devicePollTimer); devicePollTimer = null; } }
+function startDevicePoll(){
+  stopDevicePoll();
+  devicePollTimer = setInterval(() => { void checkDeviceNow(true); }, 5000);
+}
+function applyState(payload){
+  if (!payload || typeof payload !== 'object') return;
+  if (payload.auth) state.auth = payload.auth;
+  if (payload.mode === 'signed_in'){
+    state.mode = 'signed_in';
+    state.error = null;
+    state.account = payload.auth?.account || state.account;
+    state.repos = Array.isArray(payload.repos) ? payload.repos : [];
+    state.orgs = Array.isArray(payload.orgs) ? payload.orgs : [];
+    state.reposError = payload.reposError || null;
+    state.pendingDevice = null;
+    state.loginStep = 'idle'; state.loginError = ''; state.loginBusy = '';
+    state.patInput = '';
+    stopDevicePoll();
+    return;
+  }
+  if (payload.mode === 'signed_out'){
+    state.mode = 'signed_out';
+    state.account = null; state.repos = []; state.orgs = [];
+    state.runners = null; state.insights = null; state.repoDetail = null;
+    state.openRepo = null; state.openRunner = null;
+    state.error = null;
+    if (payload.pendingDevice){
+      state.pendingDevice = payload.pendingDevice; state.loginStep = 'device';
+      startDevicePoll();
+    } else if (state.loginStep === 'device'){
+      state.pendingDevice = null; state.loginStep = 'idle';
+    }
+    return;
+  }
+  if (payload.mode === 'error'){
+    state.mode = payload.auth?.signedIn ? 'error' : 'signed_out';
+    state.error = payload.error || '';
+  }
+}
+async function refreshState(force){
+  state.refreshing = true;
+  if (state.mode === 'loading') state.loading = true;
+  render();
+  try {
+    const payload = await appCall('panel_get_state', { forceRefresh: !!force });
+    applyState(payload);
+  } catch (err){
+    state.mode = 'error';
+    state.error = err instanceof Error ? err.message : String(err);
+  } finally {
+    state.loading = false; state.refreshing = false;
+    render();
+  }
+}
+async function loadRunners(){
+  if (state.runnersLoading || state.mode !== 'signed_in') return;
+  state.runnersLoading = true; state.runnersError = null;
+  render();
+  try {
+    const data = await appCall('panel_get_runners', {});
+    if (data && data.error){ state.runnersError = data.error; state.runners = null; }
+    else state.runners = data;
+  } catch (err){ state.runnersError = err instanceof Error ? err.message : String(err); state.runners = null; }
+  finally { state.runnersLoading = false; render(); }
+}
+async function loadInsights(){
+  if (state.insightsLoading || state.mode !== 'signed_in') return;
+  state.insightsLoading = true; state.insightsError = null;
+  render();
+  try {
+    const args = { periodDays: state.period };
+    if (state.insightsRepo !== 'all') args.repoIds = [state.insightsRepo];
+    const data = await appCall('panel_get_insights', args);
+    if (data && data.error){ state.insightsError = data.error; state.insights = null; }
+    else state.insights = data;
+  } catch (err){ state.insightsError = err instanceof Error ? err.message : String(err); state.insights = null; }
+  finally { state.insightsLoading = false; render(); }
+}
+async function loadRepoDetail(id){
+  state.repoDetailLoading = true; state.repoDetailError = null;
+  try {
+    const data = await appCall('panel_get_repo_detail', { repoId: id, periodDays: 180 });
+    if (data && data.error){ state.repoDetailError = data.error; state.repoDetail = null; }
+    else if (state.openRepo === id) state.repoDetail = data;
+  } catch (err){ state.repoDetailError = err instanceof Error ? err.message : String(err); state.repoDetail = null; }
+  finally { if (state.openRepo === id){ state.repoDetailLoading = false; render(); } }
+}
+
+/* ---------- Login flow ---------- */
+async function startDeviceFlow(clientId){
+  if (state.loginBusy) return;
+  state.loginBusy = 'device'; state.loginError = '';
+  render({ scroll: 0 });
+  try {
+    const args = clientId ? { clientId } : {};
+    const res = await appCall('panel_start_device_flow', args);
+    state.pendingDevice = res.pendingDevice || null;
+    state.loginStep = 'device';
+    if (state.pendingDevice?.verificationUri) openExternal(state.pendingDevice.verificationUri);
+    startDevicePoll();
+  } catch (err){
+    const msg = String(err?.message || err);
+    if (msg.includes('GITHUB_CLIENT_ID_REQUIRED')){
+      state.loginStep = 'clientId';
+    } else if (msg.includes('GITHUB_CLIENT_ID_INVALID')){
+      state.loginError = t('clientid.invalid');
+    } else if (msg.includes('GITHUB_DEVICE_FLOW_DISABLED')){
+      state.loginError = t('clientid.disabled');
+    } else {
+      state.loginError = msg;
+    }
+  } finally {
+    state.loginBusy = '';
+    render({ scroll: 0 });
+    const inp = document.getElementById('clientIdInput');
+    if (inp){ inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+  }
+}
+async function checkDeviceNow(quiet){
+  if (!state.pendingDevice) return;
+  try {
+    const res = await appCall('panel_check_device', {});
+    if (res && res.signedIn){
+      stopDevicePoll();
+      state.pendingDevice = null;
+      await refreshState(false);
+      if (state.mode === 'signed_in') toast(t('toast.connected', { login: state.account?.login || '' }));
+      return;
+    }
+    if (!res || !res.pendingDevice){
+      stopDevicePoll();
+      state.pendingDevice = null; state.loginStep = 'idle';
+      state.loginError = t('device.expired');
+      render({ scroll: 0 });
+      return;
+    }
+    if (!quiet){ state.pendingDevice = res.pendingDevice; render(); }
+  } catch (err){
+    if (!quiet) toast(err instanceof Error ? err.message : String(err));
+  }
+}
+async function cancelLoginFlow(){
+  stopDevicePoll();
+  if (state.loginStep === 'device'){ try { await appCall('panel_cancel_device_flow', {}); } catch (e) {} }
+  state.pendingDevice = null; state.loginStep = 'idle'; state.loginError = ''; state.loginBusy = '';
+  render({ scroll: 0 });
+}
+async function patConnect(){
+  const inp = document.getElementById('patInput');
+  const v = inp ? inp.value.trim() : (state.patInput || '');
+  state.patInput = v;
+  if (!v){ state.loginError = t('pat.need'); render({ scroll: 0 }); focusInput('patInput'); return; }
+  if (state.loginBusy) return;
+  state.loginBusy = 'pat'; state.loginError = '';
+  render({ scroll: 0 });
+  try {
+    await appCall('panel_sign_in_token', { token: v });
+    state.patInput = '';
+    await refreshState(false);
+    if (state.mode === 'signed_in') toast(t('toast.connected', { login: state.account?.login || '' }));
+  } catch (err){
+    const msg = String(err?.message || err);
+    state.loginError = /invalid|expired|401/i.test(msg) ? t('pat.invalid') : msg;
+  } finally {
+    state.loginBusy = '';
+    render({ scroll: 0 });
+    focusInput('patInput');
+  }
+}
+async function signOut(){
+  state.menu = null;
+  try { await appCall('panel_sign_out', {}); } catch (e) {}
+  stopDevicePoll();
+  Object.assign(state, {
+    mode: 'signed_out', account: null, repos: [], orgs: [], auth: state.auth ? { ...state.auth, signedIn: false, account: null } : null,
+    runners: null, runnersError: null, insights: null, insightsError: null, repoDetail: null,
+    openRepo: null, openRunner: null, view: 'repos', menu: null, repoFilter: 'all', repoQuery: '', repoSort: 'pushed',
+    runnerScope: 'all', insightsRepo: 'all', period: 180, loginStep: 'idle', loginError: '', loginBusy: '', pendingDevice: null,
+    patInput: '', clientIdInput: '',
+  });
+  render({ scroll: 0 });
+  toast(t('toast.signed_out'));
+}
+function focusInput(id){
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus();
+  try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+}
+
+/* ---------- Render: login / screens ---------- */
+function renderLoading(){
+  return '<div class="main">' +
+    '<div class="sk" style="height:28px;width:190px"></div>' +
+    skeletonBlocks() +
+    '</div>';
+}
+function renderError(){
+  return '<div class="login-wrap"><div class="login-card">' +
+    '<span class="login-mark">' + icon('alert', 40) + '</span>' +
+    '<h1>' + t('error.load_title') + '</h1>' +
+    '<p class="login-sub">' + esc(state.error || '') + '</p>' +
+    '<div class="login-box"><button type="button" class="btn btn-primary btn-block" data-act="retry-state">' + t('error.retry') + '</button></div>' +
+    '</div></div>';
+}
+function renderLogin(){
+  const err = state.loginError ? '<div class="login-error">' + icon('alert', 14) + '<span>' + esc(state.loginError) + '</span></div>' : '';
+  const busy = state.loginBusy;
+  let body = '';
+  if (state.loginStep === 'idle'){
+    body =
+      '<h1>' + t('login.title') + '</h1>' +
+      '<p class="login-sub">' + t('login.sub') + '</p>' +
+      '<div class="login-box">' +
+        err +
+        '<button type="button" class="btn btn-primary btn-block" data-act="login-start"' + (busy ? ' disabled' : '') + '>' + icon('mark-github', 16) + t('login.github') + '</button>' +
+        '<button type="button" class="btn btn-block" data-act="login-pat"' + (busy ? ' disabled' : '') + '>' + icon('key', 14) + t('login.pat') + '</button>' +
+      '</div>' +
+      '<p class="login-foot">' + t('login.foot') + '</p>';
+  } else if (state.loginStep === 'clientId'){
+    body =
+      '<h1>' + t('clientid.title') + '</h1>' +
+      '<p class="login-sub">' + t('clientid.sub') + '</p>' +
+      '<div class="login-box">' +
+        err +
+        '<input id="clientIdInput" class="input" type="text" placeholder="' + attr(t('clientid.placeholder')) + '" value="' + esc(state.clientIdInput) + '" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="btn btn-primary btn-block" data-act="clientid-continue"' + (busy ? ' disabled' : '') + '>' + t('clientid.continue') + '</button>' +
+        '<div class="login-links">' +
+          '<button type="button" class="link-btn" data-act="open-oauth-app">' + icon('link', 14) + t('clientid.create') + '</button>' +
+          '<button type="button" class="link-btn" data-act="login-cancel">' + icon('arrow-left', 14) + t('back') + '</button>' +
+        '</div>' +
+      '</div>';
+  } else if (state.loginStep === 'device'){
+    const pd = state.pendingDevice || {};
+    body =
+      '<h1>' + t('device.title') + '</h1>' +
+      '<p class="login-sub">' + t('device.sub') + '</p>' +
+      '<div class="login-box">' +
+        err +
+        '<div class="device-code"><span class="code-text">' + esc(pd.userCode || '') + '</span>' +
+          '<button type="button" class="btn btn-sm" data-act="copy-code">' + icon('copy', 14) + t('device.copy') + '</button></div>' +
+        '<div class="device-status"><span class="pulse-dot"></span><span>' + t('device.waiting') + '</span></div>' +
+        '<button type="button" class="btn btn-primary btn-block" data-act="device-open">' + icon('link', 16) + t('device.open') + '</button>' +
+        '<button type="button" class="btn btn-block" data-act="device-check">' + t('device.check') + '</button>' +
+        '<button type="button" class="link-btn" data-act="login-cancel">' + icon('arrow-left', 14) + t('back') + '</button>' +
+      '</div>';
+  } else if (state.loginStep === 'pat'){
+    body =
+      '<h1>' + t('pat.title') + '</h1>' +
+      '<p class="login-sub">' + t('pat.sub') + '</p>' +
+      '<div class="login-box">' +
+        err +
+        '<input id="patInput" class="input" type="password" placeholder="ghp_…" value="' + esc(state.patInput) + '" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="btn btn-primary btn-block" data-act="pat-connect"' + (busy ? ' disabled' : '') + '>' + t('pat.connect') + '</button>' +
+        '<button type="button" class="link-btn" data-act="login-cancel">' + icon('arrow-left', 14) + t('back') + '</button>' +
+      '</div>';
+  }
+  return '<div class="login-wrap"><div class="login-card">' +
+    '<span class="login-mark">' + icon('mark-github', 48) + '</span>' + body +
+    '</div></div>';
+}
+
+/* ---------- Render: shell ---------- */
+function accountSub(){
+  const acc = state.account || {};
+  if (acc.tokenType === 'fine-grained') return t('user.sub.fine');
+  const scopes = Array.isArray(acc.scopes) && acc.scopes.length ? acc.scopes.join(' · ') : '—';
+  return t('user.sub.classic', { scopes });
+}
+function renderUserMenu(){
+  const login = state.account?.login || '';
+  return '<div class="dd-menu user-menu" role="menu">' +
+    '<div class="user-menu-head">' + avatarHtml(login, 28, state.account?.avatarUrl) +
+      '<div><div class="user-menu-login">' + esc(login) + '</div><div class="user-menu-sub">' + esc(accountSub()) + '</div></div></div>' +
+    '<div class="dd-sep"></div>' +
+    '<button type="button" class="dd-item" role="menuitem" data-act="refresh">' + icon('sync', 14) + '<span>' + t('user.refresh') + '</span></button>' +
+    '<button type="button" class="dd-item danger" role="menuitem" data-act="logout">' + icon('sign-out', 14) + '<span>' + t('user.signout') + '</span></button>' +
+    '</div>';
+}
+function tabsHtml(){
+  const r = state.runners;
+  const tabs = [
+    { view:'repos', icon:'repo', label:t('tab.repos'), counter: state.repos.length },
+    { view:'runners', icon:'server', label:t('tab.runners'), counter: r ? r.totals.total : null, note: r ? t('tab.online_note', { n: r.totals.online }) : '' },
+    { view:'insights', icon:'graph', label:t('tab.insights') },
+  ];
+  return tabs.map(tb => {
+    const active = state.view === tb.view;
+    return '<button type="button" class="tab' + (active ? ' active' : '') + '" role="tab" aria-selected="' + active + '" data-act="view" data-view="' + tb.view + '">' +
+      icon(tb.icon, 16) + '<span>' + tb.label + '</span>' +
+      (tb.counter != null ? '<span class="counter">' + tb.counter + '</span>' : '') +
+      (tb.note ? '<span class="tab-note">' + tb.note + '</span>' : '') + '</button>';
+  }).join('');
+}
+function renderShell(){
+  const login = state.account?.login || '';
+  return '<div class="topbar">' +
+    '<header class="hdr">' +
+      '<span class="brand" aria-hidden="true">' + icon('mark-github', 28) + '</span>' +
+      '<label class="hdr-search">' + icon('search', 14) +
+        '<input id="repoSearch" type="text" placeholder="' + attr(t('hdr.search')) + '" value="' + esc(state.repoQuery) + '" spellcheck="false" autocomplete="off" aria-label="' + attr(t('hdr.search')) + '">' +
+      '</label>' +
+      '<div class="hdr-actions">' +
+        '<button type="button" class="icon-btn" data-act="refresh" title="' + t('hdr.refresh') + '" aria-label="' + t('hdr.refresh') + '">' + icon('sync', 16, state.refreshing ? 'spin' : '') + '</button>' +
+        '<div class="user-wrap">' +
+          '<button type="button" class="avatar-btn" data-act="menu" data-menu="user" aria-label="' + attr(t('hdr.account')) + '" aria-haspopup="menu" aria-expanded="' + (state.menu === 'user') + '">' + avatarHtml(login, 24, state.account?.avatarUrl) + '</button>' +
+          (state.menu === 'user' ? renderUserMenu() : '') +
+        '</div>' +
+      '</div>' +
+    '</header>' +
+    '<nav class="tabs" role="tablist" aria-label="' + attr(t('hdr.views')) + '">' + tabsHtml() + '</nav>' +
+  '</div>' +
+  '<main class="main">' + renderView() + '</main>';
+}
+
+/* ---------- Reusable dropdown ---------- */
+function dropdown(id, label, items, current){
+  const open = state.menu === id;
+  return '<div class="dd">' +
+    '<button type="button" class="btn btn-sm dd-btn" data-act="menu" data-menu="' + id + '" aria-haspopup="menu" aria-expanded="' + open + '">' +
+      '<span class="dd-label">' + esc(label) + '</span>' + icon('chevron-down', 14) + '</button>' +
+    (open ? '<div class="dd-menu" role="menu">' + items.map(it =>
+      '<button type="button" class="dd-item' + (it.value === current ? ' sel' : '') + '" role="menuitemradio" aria-checked="' + (it.value === current) + '" data-act="menu-pick" data-menu="' + id + '" data-value="' + esc(it.value) + '">' +
+        icon('check', 14, 'dd-check') + '<span>' + esc(it.label) + '</span></button>').join('') + '</div>' : '') +
+  '</div>';
+}
+
+/* ---------- Repos view ---------- */
+function visibleRepos(){
+  let list = state.repos.slice();
+  if (state.repoFilter === 'public') list = list.filter(r => !r.private);
+  if (state.repoFilter === 'private') list = list.filter(r => r.private);
+  const q = state.repoQuery.trim().toLowerCase();
+  if (q) list = list.filter(r => (r.fullName || '').toLowerCase().includes(q) || (r.desc || '').toLowerCase().includes(q) || (r.lang || '').toLowerCase().includes(q));
+  if (state.repoSort === 'name') list.sort((a,b) => (a.fullName || '').localeCompare(b.fullName || ''));
+  else if (state.repoSort === 'stars') list.sort((a,b) => (b.stars || 0) - (a.stars || 0));
+  else list.sort((a,b) => (b.pushedAtMs || 0) - (a.pushedAtMs || 0));
+  return list;
+}
+function repoMetaHtml(r){
+  const when = r.pushedAtMs ? relTime(r.pushedAtMs) : '';
+  return '<div class="repo-meta">' +
+    (r.lang ? '<span class="meta-item">' + langDot(r.lang) + esc(r.lang) + '</span>' : '') +
+    '<span class="meta-item">' + icon('star', 14) + fmt(r.stars) + '</span>' +
+    '<span class="meta-item">' + icon('repo-forked', 14) + fmt(r.forks) + '</span>' +
+    '<span class="meta-item">' + icon('git-branch', 14) + esc(r.branch) + '</span>' +
+    (when ? '<span class="meta-item">' + t('repo.updated', { when: esc(when) }) + '</span>' : '') +
+  '</div>';
+}
+function repoRow(r){
+  return '<button type="button" class="repo-row" data-act="open-repo" data-id="' + esc(r.id) + '">' +
+    '<span class="repo-title">' + icon('repo', 16) +
+      '<span class="repo-owner">' + esc(r.owner) + '</span><span class="slash">/</span><span class="repo-name">' + esc(r.name) + '</span>' +
+      visChip(r) + (r.fork ? '<span class="chip vis">' + icon('repo-forked', 12) + t('repo.fork') + '</span>' : '') +
+    '</span>' +
+    (r.desc ? '<p class="repo-desc">' + esc(r.desc) + '</p>' : '') +
+    repoMetaHtml(r) +
+  '</button>';
+}
+function repoCountText(n){
+  return n === state.repos.length ? tn(state.repos.length, 'repos.total') : t('repos.filtered', { n, total: state.repos.length });
+}
+function repoEmptyHtml(){
+  return '<div class="empty">' + icon('search', 24) + '<p>' + t('repos.empty') + '</p>' +
+    '<button type="button" class="btn btn-sm" data-act="clear-search">' + t('repos.clear') + '</button></div>';
+}
+function renderRepoArea(){
+  if (state.openRepo) return renderRepoDetail();
+  const list = visibleRepos();
+  const listHtml = list.length ? list.map(repoRow).join('') : repoEmptyHtml();
+  return errorBanner(state.reposError, 'retry-state') +
+    '<div class="toolbar">' +
+      '<div class="seg" role="group" aria-label="' + attr(t('repos.filter.vis')) + '">' +
+        [['all', t('repos.filter.all')],['public', t('repo.public')],['private', t('repo.private')]].map(([v,l]) =>
+          '<button type="button" class="seg-btn' + (state.repoFilter === v ? ' active' : '') + '" data-act="repo-filter" data-value="' + v + '">' + l + '</button>').join('') +
+      '</div>' +
+      dropdown('sort', t('repos.sort', { v: t('sort.' + state.repoSort) }), [
+        { value:'pushed', label:t('sort.pushed') }, { value:'name', label:t('sort.name') }, { value:'stars', label:t('sort.stars') }
+      ], state.repoSort) +
+      '<span class="toolbar-meta" id="repoCount">' + repoCountText(list.length) + '</span>' +
+    '</div>' +
+    '<div class="box" id="repoList">' + listHtml + '</div>';
+}
+function renderRepoDetail(){
+  const back = '<button type="button" class="link-btn back" data-act="close-repo">' + icon('arrow-left', 14) + t('detail.back') + '</button>';
+  const r = state.repos.find(x => x.id === state.openRepo);
+  if (!r) return back;
+  const d = (state.repoDetail && state.repoDetail.repo && state.repoDetail.repo.id === r.id) ? state.repoDetail : null;
+  if (!d && state.repoDetailLoading){
+    return back + '<div class="sk" style="height:24px;width:50%"></div><div class="sk" style="height:16px;width:72%;margin-top:10px"></div>' + skeletonBlocks();
+  }
+  if (!d && state.repoDetailError) return back + errorBanner(state.repoDetailError, 'retry-detail');
+  const s = d ? d.insights : null;
+  const langs = d ? (d.languages || []) : [];
+  const attached = d ? (d.runners || []) : [];
+  const p180 = periodLabel(180);
+  const tiles = s ? ('<div class="tiles" style="margin-top:14px">' +
+      tileHtml({ icon:'git-commit', label:t('tile.commits'), value:fmt(s.totals.commits), sub:t('period.last', { p: p180 }) }) +
+      tileHtml({ icon:'arrow-up', iconClass:'c-add', label:t('tile.additions'), value:'+' + fmt(s.totals.additions), valueClass:'v-add', sub:t('period.last', { p: p180 }) }) +
+      tileHtml({ icon:'arrow-down', iconClass:'c-del', label:t('tile.deletions'), value:'−' + fmt(s.totals.deletions), valueClass:'v-del', sub:t('period.last', { p: p180 }) }) +
+      tileHtml({ icon:'people', label:t('tile.contributors'), value:String(s.contributorCount || 0), sub: s.contributors && s.contributors[0] ? s.contributors[0].login : '' }) +
+    '</div>') : '';
+  const runnerRows = attached.length
+    ? attached.map(x => {
+        const open = state.openRunner === runnerKey(x);
+        return '<div class="runner' + (open ? ' open' : '') + '">' + runnerMainHtml(x) + (open ? runnerDetailHtml(x) : '') + '</div>';
+      }).join('')
+    : '<div class="empty" style="padding:18px 14px">' + icon('server', 20) + '<p>' + t('detail.no_runners') + '</p></div>';
+  return back +
+    '<div class="detail-head">' + icon('repo', 18) +
+      '<span class="repo-owner">' + esc(r.owner) + '</span><span class="slash">/</span><span class="detail-name">' + esc(r.name) + '</span>' + visChip(r) +
+    '</div>' +
+    (r.desc ? '<p class="detail-desc">' + esc(r.desc) + '</p>' : '') +
+    (r.forkOf ? '<p class="detail-desc muted" style="font-size:12px">' + t('detail.forked_from', { repo: esc(r.forkOf) }) + '</p>' : '') +
+    repoMetaHtml(r) +
+    tiles +
+    (state.repoDetailError ? errorBanner(state.repoDetailError, 'retry-detail') : '') +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('card.languages') + '</span><span class="card-meta">' + tn(langs.length, 'card.languages_meta') + '</span></div>' +
+      (langs.length ? langBarHtml(langs) + langLegendHtml(langs) : '<p class="muted" style="margin:0;font-size:12px">' + t('card.no_languages') + '</p>') +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('detail.attached_runners') + '</span><span class="card-meta">' + tn(attached.length, 'runner.count') + '</span></div>' +
+      (r.admin ? runnerRows : '<p class="muted" style="margin:0;font-size:12px">' + t('detail.runner_no_access') + '</p>') +
+    '</div>' +
+    '<div class="detail-actions">' +
+      '<button type="button" class="btn" data-act="goto-insights-repo" data-id="' + esc(r.id) + '">' + icon('graph', 14) + t('detail.view_stats') + '</button>' +
+      '<button type="button" class="btn" data-act="open-on-github" data-url="' + attr(r.htmlUrl || ('https://github.com/' + r.fullName)) + '">' + icon('link', 14) + t('detail.open_github') + '</button>' +
+    '</div>';
+}
+
+/* ---------- Runners view ---------- */
+function runnerKey(r){ return (r.scope || '') + ':' + (r.scopeKey || '') + ':' + r.id; }
+function runnerMainHtml(r){
+  const online = r.status === 'online';
+  const st = online ? (r.busy ? 'busy' : 'idle') : 'offline';
+  const stLabel = t('runner.' + st);
+  const key = runnerKey(r);
+  const open = state.openRunner === key;
+  const osIcon = r.os === 'Windows' ? 'device-desktop' : 'server';
+  return '<button type="button" class="runner-main" data-act="toggle-runner" data-id="' + attr(key) + '" aria-expanded="' + open + '">' +
+    '<span class="status-dot ' + (online ? 'on' : 'off') + '" title="' + (online ? t('runner.online') : t('runner.offline')) + '"></span>' +
+    '<span class="runner-id">' +
+      '<span class="runner-name">' + esc(r.name) + '</span>' +
+      '<span class="labels">' + (r.labels || []).map(l => '<span class="lbl">' + esc(l) + '</span>').join('') + '</span>' +
+    '</span>' +
+    '<span class="runner-right">' +
+      '<span class="chip ' + st + '"><span class="dot"></span>' + stLabel + '</span>' +
+      '<span class="runner-os">' + icon(osIcon, 14) + '<span>' + esc(r.os) + '</span></span>' +
+      '<span class="chev">' + icon('chevron-right', 14) + '</span>' +
+    '</span>' +
+  '</button>';
+}
+function runnerDetailHtml(r){
+  const scopeVal = r.scopeKey || '';
+  return '<div class="runner-detail">' +
+    '<div class="kv"><span class="kv-k">' + t('runner.kv.name') + '</span><span class="kv-v mono">' + esc(r.name) + '</span></div>' +
+    '<div class="kv"><span class="kv-k">' + t('runner.kv.os') + '</span><span class="kv-v">' + esc(r.os) + '</span></div>' +
+    '<div class="kv"><span class="kv-k">' + t('runner.kv.group') + '</span><span class="kv-v">' + esc(r.groupName || 'Default') + '</span></div>' +
+    '<div class="kv"><span class="kv-k">' + t('runner.kv.version') + '</span><span class="kv-v mono">' + esc(r.version || '—') + '</span></div>' +
+    '<div class="kv"><span class="kv-k">' + t(r.scope === 'org' ? 'runner.kv.scope.org' : 'runner.kv.scope.repo') + '</span><span class="kv-v mono">' + esc(scopeVal) + '</span></div>' +
+    '<div class="kv"><span class="kv-k">' + t('runner.kv.ephemeral') + '</span><span class="kv-v">' + (r.ephemeral ? t('runner.yes') : t('runner.no')) + '</span></div>' +
+    '<div class="kv span2"><span class="kv-k">' + t('runner.kv.labels') + '</span><span class="kv-v labels">' + (r.labels || []).map(l => '<span class="lbl">' + esc(l) + '</span>').join('') + '</span></div>' +
+  '</div>';
+}
+function renderRunners(){
+  if (state.runnersLoading && !state.runners) return skeletonBlocks();
+  if (state.runnersError && !state.runners) return errorBanner(state.runnersError, 'retry-runners');
+  const data = state.runners;
+  if (!data) return skeletonBlocks();
+  const totals = data.totals || { total: 0, online: 0, offline: 0, busy: 0 };
+  const orgGroups = (data.orgs || []).map(o => {
+    const groupsById = new Map((o.groups || []).map(g => [g.id, g.name]));
+    return {
+      kind: 'org', icon: 'organization', tag: t('tag.org'), title: o.org,
+      runners: (o.runners || []).map(r => ({ ...r, groupName: groupsById.get(r.groupId) || '' })),
+    };
+  }).filter(g => g.runners.length);
+  const repoGroups = Object.entries(data.repoRunners || {}).map(([name, runners]) => ({
+    kind: 'repo', icon: 'repo', tag: t('tag.repo'), title: name, runners: (runners || []).map(r => ({ ...r, groupName: '' })),
+  })).filter(g => g.runners.length);
+  const groups = orgGroups.concat(repoGroups).filter(g => state.runnerScope === 'all' || g.kind === state.runnerScope);
+  const visibleCount = groups.reduce((a, g) => a + g.runners.length, 0);
+  return '<div class="tiles">' +
+      tileHtml({ icon:'server', label:t('runner.all'), value:String(totals.total) }) +
+      tileHtml({ icon:'dot-fill', iconClass:'c-online', label:t('runner.online'), value:String(totals.online) }) +
+      tileHtml({ icon:'circle', iconClass:'c-offline', label:t('runner.offline'), value:String(totals.offline) }) +
+      tileHtml({ icon:'stopwatch', iconClass:'c-busy', label:t('runner.busy'), value:String(totals.busy) }) +
+    '</div>' +
+    '<div class="toolbar" style="margin-top:12px">' +
+      '<div class="seg" role="group" aria-label="' + attr(t('runner.scope_aria')) + '">' +
+        [['all', t('runner.scope.all')],['org', t('runner.scope.org')],['repo', t('runner.scope.repo')]].map(([v,l]) =>
+          '<button type="button" class="seg-btn' + (state.runnerScope === v ? ' active' : '') + '" data-act="runner-scope" data-value="' + v + '">' + l + '</button>').join('') +
+      '</div>' +
+      '<span class="toolbar-meta">' + tn(visibleCount, 'runner.count') + '</span>' +
+    '</div>' +
+    (groups.length ? groups.map(g => {
+        const on = g.runners.filter(r => r.status === 'online').length;
+        return '<section class="group">' +
+          '<div class="group-head">' + icon(g.icon, 16) + '<span class="group-title">' + esc(g.title) + '</span>' +
+            '<span class="tag">' + g.tag + '</span>' +
+            '<span class="group-meta">' + tn(g.runners.length, 'runner.group_meta', { m: on }) + '</span></div>' +
+          '<div class="box">' + g.runners.map(r => {
+            const open = state.openRunner === runnerKey(r);
+            return '<div class="runner' + (open ? ' open' : '') + '">' + runnerMainHtml(r) + (open ? runnerDetailHtml(r) : '') + '</div>';
+          }).join('') + '</div>' +
+        '</section>';
+      }).join('') : '<div class="box"><div class="empty">' + icon('server', 24) + '<p>' + t('runner.empty') + '</p></div></div>');
+}
+
+/* ---------- Insights view ---------- */
+function insightItems(){
+  return [{ value:'all', label:t('ins.scope.all') }].concat(state.repos.map(r => ({ value:r.id, label:r.fullName })));
+}
+function contribRowHtml(c){
+  return '<div class="contrib">' +
+    avatarHtml(c.login, 24, c.avatarUrl) +
+    '<span class="contrib-login">' + esc(c.login) + '</span>' +
+    '<span class="contrib-stat mono">' + tn(c.commits, 'contrib.commits', { n: fmt(c.commits) }) + '</span>' +
+    '<span class="contrib-add mono">+' + fmt(c.add) + '</span>' +
+    '<span class="contrib-del mono">−' + fmt(c.del) + '</span>' +
+    '<span class="spark">' + sparkSvg(c.spark) + '</span>' +
+  '</div>';
+}
+function renderInsights(){
+  const items = insightItems();
+  const current = items.find(i => i.value === state.insightsRepo) || items[0];
+  const head = '<div class="ins-head">' +
+      dropdown('insightRepo', current.label, items, state.insightsRepo) +
+      '<div class="seg" role="group" aria-label="' + attr(t('ins.period_aria')) + '">' +
+        PERIODS.map(p => '<button type="button" class="seg-btn' + (Number(state.period) === p.value ? ' active' : '') + '" data-act="period" data-value="' + p.value + '">' + L(p.label) + '</button>').join('') +
+      '</div>' +
+    '</div>';
+  if (state.insightsLoading && !state.insights) return head + skeletonBlocks();
+  if (state.insightsError && !state.insights) return head + errorBanner(state.insightsError, 'retry-insights');
+  const s = state.insights;
+  if (!s) return head;
+  if (!s.repoCount) return head + '<div class="box"><div class="empty">' + icon('graph', 24) + '<p>' + t('ins.no_repos') + '</p></div></div>';
+  const series = (s.series || []).map(w => ({ date: new Date(w.weekStart), commits: w.commits, ins: w.ins, del: w.del }));
+  const periodText = periodLabel(s.periodDays);
+  const top = s.contributors && s.contributors[0];
+  return head +
+    (s.failedRepos ? '<p class="screen-note" style="margin:0 0 10px">' + t('ins.failed_note', { n: s.failedRepos }) + '</p>' : '') +
+    '<div class="tiles">' +
+      tileHtml({ icon:'git-commit', label:t('tile.commits'), value:fmt(s.totals.commits), sub:tn(s.repoCount, 'ins.commits_sub', { p: periodText }) }) +
+      tileHtml({ icon:'arrow-up', iconClass:'c-add', label:t('tile.additions'), value:'+' + fmt(s.totals.additions), valueClass:'v-add', sub:t('ins.lines') }) +
+      tileHtml({ icon:'arrow-down', iconClass:'c-del', label:t('tile.deletions'), value:'−' + fmt(s.totals.deletions), valueClass:'v-del', sub:t('ins.lines') }) +
+      tileHtml({ icon:'people', label:t('tile.contributors'), value:String(s.contributorCount || 0), sub: top ? top.login : '' }) +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('ins.activity') + '</span><span class="card-meta">' + t('ins.activity_meta', { p: periodText, n: s.weeks }) + '</span></div>' +
+      buildCommitChart(series) +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('ins.diff') + '</span>' +
+        '<span class="legend"><span class="lg"><i style="background:var(--chart-add)"></i>' + t('ins.additions') + '</span><span class="lg"><i style="background:var(--chart-del)"></i>' + t('ins.deletions') + '</span></span></div>' +
+      buildDiffChart(series) +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('card.languages') + '</span><span class="card-meta">' + tn((s.languages || []).length, 'card.languages_meta') + '</span></div>' +
+      ((s.languages || []).length ? langBarHtml(s.languages) + langLegendHtml(s.languages) : '<p class="muted" style="margin:0;font-size:12px">' + t('card.no_languages') + '</p>') +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><span class="card-title">' + t('tile.contributors') + '</span><span class="card-meta">' + tn(s.contributorCount || 0, 'ins.contributors_meta') + '</span></div>' +
+      ((s.contributors || []).length ? '<div class="contribs">' + s.contributors.map(contribRowHtml).join('') + '</div>' : '<p class="muted" style="margin:0;font-size:12px">' + t('ins.no_contributors') + '</p>') +
+    '</div>';
+}
+
+function renderView(){
+  if (state.view === 'repos') return renderRepoArea();
+  if (state.view === 'runners') return renderRunners();
+  return renderInsights();
+}
+
+/* ---------- Render root ---------- */
+function hideTip(){ const tip = document.getElementById('tip'); if (tip) tip.classList.remove('show'); }
+function render(opts){
+  opts = (opts && typeof opts === 'object') ? opts : {};
+  const app = document.getElementById('app');
+  const prevScroller = document.querySelector('.main') || document.querySelector('.login-wrap');
+  const prevScroll = prevScroller ? prevScroller.scrollTop : 0;
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.lang = state.lang;
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = 'GitHub · Larry Agent';
+  let html;
+  if (state.mode === 'loading') html = renderLoading();
+  else if (state.mode === 'signed_in') html = renderShell();
+  else if (state.mode === 'error') html = renderError();
+  else html = renderLogin();
+  app.innerHTML = html;
+  const nextScroller = document.querySelector('.main') || document.querySelector('.login-wrap');
+  if (nextScroller){
+    nextScroller.scrollTop = typeof opts.scroll === 'number' ? opts.scroll : (state.mode === 'signed_in' ? prevScroll : 0);
+  }
+  hideTip();
+}
+function updateRepoArea(){
+  if (state.view !== 'repos' || state.openRepo) return;
+  const el = document.getElementById('repoList');
+  if (!el) return;
+  const list = visibleRepos();
+  el.innerHTML = list.length ? list.map(repoRow).join('') : repoEmptyHtml();
+  const count = document.getElementById('repoCount');
+  if (count) count.textContent = repoCountText(list.length);
+}
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function showTip(el){
+  const tip = document.getElementById('tip');
+  const lines = String(el.getAttribute('data-tip') || '').split('\n');
+  if (!lines.length) return;
+  tip.innerHTML = lines.map((l, i) => '<div' + (i === 0 ? '' : ' style="font-weight:400"') + '>' + esc(l) + '</div>').join('');
+  tip.classList.add('show');
+  const r = el.getBoundingClientRect();
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = r.left + r.width / 2 - tw / 2;
+  left = Math.max(6, Math.min(window.innerWidth - tw - 6, left));
+  let top = r.top - th - 8;
+  if (top < 4) top = r.bottom + 8;
+  tip.style.left = Math.round(left) + 'px';
+  tip.style.top = Math.round(top) + 'px';
+}
+
+/* ---------- Actions ---------- */
+async function handleAction(act, el){
+  switch (act){
+    case 'retry-state': void refreshState(true); break;
+    case 'retry-runners': void loadRunners(); break;
+    case 'retry-insights': void loadInsights(); break;
+    case 'retry-detail': if (state.openRepo) void loadRepoDetail(state.openRepo); break;
+    case 'refresh': {
+      state.menu = null;
+      if (state.refreshing) break;
+      await refreshState(true);
+      if (state.mode === 'signed_in'){
+        if (state.view === 'runners') await loadRunners();
+        else if (state.view === 'insights') await loadInsights();
+        if (state.openRepo) await loadRepoDetail(state.openRepo);
+      }
+      toast(t('toast.refreshed'));
+      break;
+    }
+    case 'menu': {
+      const m = el.dataset.menu; state.menu = state.menu === m ? null : m; render(); break;
+    }
+    case 'menu-pick': {
+      const m = el.dataset.menu, v = el.dataset.value;
+      state.menu = null;
+      if (m === 'sort'){ state.repoSort = v; render(); }
+      else if (m === 'insightRepo'){ state.insightsRepo = v; state.insights = null; render(); void loadInsights(); }
+      break;
+    }
+    case 'view': {
+      state.view = el.dataset.view; state.menu = null; state.openRepo = null; state.openRunner = null;
+      render({ scroll: 0 });
+      if (state.view === 'runners' && !state.runners && !state.runnersLoading) void loadRunners();
+      if (state.view === 'insights' && !state.insights && !state.insightsLoading) void loadInsights();
+      break;
+    }
+    case 'repo-filter': state.repoFilter = el.dataset.value; render(); break;
+    case 'open-repo': {
+      const id = el.dataset.id;
+      state.openRepo = id; state.menu = null; state.openRunner = null;
+      state.repoDetail = null; state.repoDetailError = null;
+      render({ scroll: 0 });
+      void loadRepoDetail(id);
+      break;
+    }
+    case 'close-repo': state.openRepo = null; state.openRunner = null; render({ scroll: 0 }); break;
+    case 'goto-insights-repo': {
+      state.openRepo = null; state.view = 'insights'; state.insightsRepo = el.dataset.id; state.insights = null; state.menu = null;
+      render({ scroll: 0 });
+      void loadInsights();
+      break;
+    }
+    case 'open-on-github': openExternal(el.dataset.url); break;
+    case 'runner-scope': state.runnerScope = el.dataset.value; state.openRunner = null; render(); break;
+    case 'toggle-runner': {
+      const key = el.dataset.id;
+      state.openRunner = state.openRunner === key ? null : key;
+      render();
+      break;
+    }
+    case 'period': {
+      state.period = Number(el.dataset.value); state.insights = null;
+      render();
+      void loadInsights();
+      break;
+    }
+    case 'clear-search': state.repoQuery = ''; state.repoFilter = 'all'; render(); break;
+    case 'login-start': {
+      state.loginError = '';
+      if (state.auth && state.auth.hasClientId){ await startDeviceFlow(); }
+      else { state.loginStep = 'clientId'; state.clientIdInput = ''; render({ scroll: 0 }); focusInput('clientIdInput'); }
+      break;
+    }
+    case 'login-pat': state.loginStep = 'pat'; state.loginError = ''; state.patInput = ''; render({ scroll: 0 }); focusInput('patInput'); break;
+    case 'clientid-continue': {
+      const v = (document.getElementById('clientIdInput')?.value || '').trim();
+      state.clientIdInput = v;
+      if (!v){ state.loginError = t('clientid.need'); render({ scroll: 0 }); focusInput('clientIdInput'); break; }
+      state.loginError = '';
+      await startDeviceFlow(v);
+      break;
+    }
+    case 'open-oauth-app': openExternal(OAUTH_APP_URL); break;
+    case 'device-open': openExternal((state.pendingDevice && state.pendingDevice.verificationUri) || 'https://github.com/login/device'); break;
+    case 'device-check': await checkDeviceNow(false); break;
+    case 'copy-code': {
+      const code = (state.pendingDevice && state.pendingDevice.userCode) || '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => toast(t('toast.copied')), () => toast(t('toast.selected', { code })));
+        else toast(t('toast.selected', { code }));
+      } catch (e){ toast(t('toast.selected', { code })); }
+      break;
+    }
+    case 'pat-connect': await patConnect(); break;
+    case 'login-cancel': await cancelLoginFlow(); break;
+    case 'logout': await signOut(); break;
+    default: break;
+  }
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el){ void handleAction(el.dataset.act, el); return; }
+  if (state.menu && !e.target.closest('.dd-menu')){
+    state.menu = null;
+    if (e.target.id === 'repoSearch'){ document.querySelectorAll('.dd-menu').forEach(n => n.remove()); }
+    else render();
+  }
+});
+document.addEventListener('input', e => {
+  if (!e.target) return;
+  if (e.target.id === 'clientIdInput'){ state.clientIdInput = e.target.value; return; }
+  if (e.target.id === 'patInput'){ state.patInput = e.target.value; return; }
+  if (e.target.id !== 'repoSearch') return;
+  const val = e.target.value;
+  state.repoQuery = val;
+  if (state.view !== 'repos' || state.openRepo){
+    state.view = 'repos'; state.openRepo = null;
+    render();
+    const inp = document.getElementById('repoSearch');
+    if (inp){ inp.focus(); try { inp.setSelectionRange(val.length, val.length); } catch (err) {} }
+    return;
+  }
+  updateRepoArea();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.menu){ state.menu = null; render(); return; }
+  if (e.key !== 'Enter' || !e.target) return;
+  if (e.target.id === 'patInput'){ e.preventDefault(); void patConnect(); }
+  else if (e.target.id === 'clientIdInput'){ e.preventDefault(); void handleAction('clientid-continue', e.target); }
+});
+document.addEventListener('mouseover', e => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (el) showTip(el);
+});
+document.addEventListener('mouseout', e => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (el) hideTip();
+});
+document.querySelectorAll('#app, .main').forEach(el => el.addEventListener('scroll', hideTip, true));
+window.addEventListener('scroll', hideTip, true);
+// Remote avatar failed to load (offline, CSP, deleted account): drop the <img>
+// so the initials fallback underneath stays visible and is not retried.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.classList || !img.classList.contains('avatar-img')) return;
+  const src = img.getAttribute('data-avatar') || '';
+  if (src) avatarFailed.add(src);
+  img.remove();
+}, true);
+
+/* ---------- Bootstrap (SEP-1865 handshake) ---------- */
+render();
+hostRpc('ui/initialize', { protocolVersion: '2025-06-18' }, 4000)
+  .then((res) => {
+    if (res && res.hostContext) applyHostContext(res.hostContext);
+    window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, '*');
+  })
+  .catch(() => {})
+  .finally(() => {
+    setTimeout(() => {
+      if (!bootLoaded && state.mode === 'loading'){
+        bootLoaded = true;
+        void refreshState(false);
+      }
+    }, 350);
+  });
+</script>
+</body>
+</html>

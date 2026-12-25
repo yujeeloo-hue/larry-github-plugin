@@ -1,0 +1,8 @@
+# WORKLOG — Change Log
+
+> Durable summary of the work done on the `github` plugin; newest first.
+
+- Restored the rounded-tile dock icons after an experimental frame-less silhouette variant was rejected visually: `assets/dock-icon-color.svg` and `dock-icon-glass-{dark,light}.svg` are the original `rx 3.9` tile + clipped mark design, and the temporary silhouette test was removed.
+- Real GitHub avatars in the pane: `avatarHtml(login, size, avatarUrl)` renders an initials fallback plus `<img class="avatar-img">` only for `https://avatars.githubusercontent.com` URLs (`safeAvatarUrl` rejects other hosts/protocols); a capture-phase `error` listener removes failed images and keeps the initials. Because the host MCP App CSP is strict (`img-src 'self' data: blob:`), `resources/read` now returns `_meta.ui.csp.resourceDomains = ["https://avatars.githubusercontent.com"]`. Verified headlessly with that CSP header: the avatar renders 24×24 circular with 0 CSP/console errors, and the error path falls back to initials.
+- Completed PAT sign-in and verified the signed-in flow end to end (`GET /user`, repo list, runners, code stats) against a real Larry Agent install; confirmed that restarting the plugin is required for a server started before sign-in to pick up the stored session.
+- Initial implementation: zero-dependency bundle (`src/*.mjs`, `ui/pane.html`, SVG assets, manifests), bilingual zh/en + light/dark pane, `github_*` model tools and `panel_*` app-only tools, OAuth Device Flow + Personal Access Token auth, crash-safe JSON store under `${PLUGIN_DATA}`; `scripts/check-bundle.mjs`, `scripts/pack.mjs`, `scripts/verify-archive.mjs`, `scripts/smoke-zip.mjs` → `dist/github-0.1.0.zip`; demo prototype in `demos/github-plugin/`.

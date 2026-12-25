@@ -1,0 +1,14 @@
+{
+  "activation": "on_demand",
+  "permissions": [],
+  "events": [
+    "app.environment_changed"
+  ],
+  "dockIcon": {
+    "glass": {
+      "dark": "assets/dock-icon-glass-dark.svg",
+      "light": "assets/dock-icon-glass-light.svg"
+    },
+    "color": "assets/dock-icon-color.svg"
+  }
+}
