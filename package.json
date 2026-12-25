@@ -1,6 +1,6 @@
 {
   "name": "larry-github-plugin",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "GitHub plugin for Larry Agent: GitHub-style Third Pane UI (repositories, Actions runners, code stats), OAuth Device Flow / PAT sign-in with no bundled accounts or secrets.",
