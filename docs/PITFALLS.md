@@ -2,6 +2,8 @@
 
 > One entry per pitfall (symptom → root cause → fix).
 
+- Stdio entrypoint guard `path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))` fails silently when the plugin lives under a symlink: macOS `os.tmpdir()`/`mkdtemp()` paths are `/var/folders/…` while ESM resolves to `/private/var/folders/…`, so the server never starts its readline loop and exits 0 with no output (`npm run smoke:zip` hangs on `timeout 1`). Compare `realpathSync()` of both sides instead.
+- Don't try to make the plugin logo theme-adaptive with `@media (prefers-color-scheme: dark)` inside the SVG: an SVG in `<img>` is driven by the OS preference, while the site theme is a manual toggle (`data-theme` / stored choice) and JellyBot's theme is `data-theme` too — any mismatch inverts the wrong way (white disc on a white tile). Use a mark that reads on both surfaces: `#24292f` disc + white Octocat cutout, transparent outside the disc, no baked tile (keeps `check-bundle`'s no-`rx` rule and fills `.lp-icon` / `.plugin-icon-frame`).
 - Host installs its own copy of a plugin (runtime files only, no `scripts/`), so edits in the workspace do not reach a running host until the plugin is repacked (`node scripts/pack.mjs` → `dist/<name>-<version>.zip`) and reinstalled or re-linked.
 - Larry Agent's own window is not scriptable through accessibility APIs → drive it through screen captures / OCR when verifying the host UI.
 - Headless-Chrome CDP harness: `sandbox="allow-scripts"` iframes make `contentWindow.eval` throw `SecurityError` → keep the harness iframe unsandboxed (the real host still sandboxes the MCP App). `Emulation.setDeviceMetricsOverride` with `mobile: true` lays out at 980px so narrow-width overflow checks silently pass → use `mobile: false`.

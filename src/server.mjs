@@ -22,7 +22,7 @@ import { ALL_TOOLS, createToolHandlers } from "./tools.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PLUGIN_ROOT = process.env.PLUGIN_ROOT || path.resolve(HERE, "..");
 const UI_URI = "ui://github/pane.html";
-const PLUGIN_VERSION = "0.1.1";
+const PLUGIN_VERSION = "0.1.2";
 // Remote origins the pane may load inside the host's strict MCP App CSP.
 // GitHub serves user avatars from avatars.githubusercontent.com; the host maps
 // `_meta.ui.csp.resourceDomains` on resources/read into img-src.
