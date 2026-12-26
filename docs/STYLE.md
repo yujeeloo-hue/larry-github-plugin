@@ -16,8 +16,9 @@
 - Dual light/dark themes (`data-theme` on `<html>`), zh/en i18n via dictionaries only.
 
 ## Plugin logo (assets/logo.svg)
-- Just the GitHub round mark: `#24292f` disc at `r=128` touching all four edges of the 256 viewBox, transparent outside the disc, no baked tile rectangle, no `rx` (keeps `check-bundle`'s rule), no `prefers-color-scheme` rules.
-- No `clip-path`: an inset `#ffffff` base circle (`r=118.5`) shows through the unclipped Octocat cutout (`translate(-11.130435 -8.347826) scale(11.130435)`), while a full-bleed `#24292f` circle behind it guarantees a clean outer rim — the white circle stays strictly inside the dark silhouette so no pale halo leaks on dark tiles.
-- Tile hosts: site card `.lp-icon` is a 44px box with 6px padding plus 1px border (30px image box, `object-fit: contain`); host `.plugin-icon-frame` behaves the same — the SVG must therefore fill its viewBox edge-to-edge, no baked margin.
-- The mark reads on both light and dark tiles because the dark disc is its own background; do not try to invert it with a media query (SVG in `<img>` follows the OS preference while the site theme is a manual toggle).
+- Just the GitHub round mark: full-bleed drawing (`#24292f` disc `r=128`, transparent outside, inset `#ffffff` base `r=118.5`, unclipped Octocat cutout at `translate(-11.130435 -8.347826) scale(11.130435)`) wrapped in one `<g transform="translate(8.347826 8.347826) scale(0.9347826)">` = 43/46 scale. The visible disc is `r≈119.65` centred at 128, leaving ~8.35 viewBox units (3.26%) of transparent margin on every side; no baked tile, no `rx`, no `prefers-color-scheme`, and `clip-path` is still forbidden.
+- No `clip-path`: the white base circle stays strictly inside the dark silhouette (ratio 118.5/128 preserved by the group scale, gap ≈1.6px at detail size), so no pale halo leaks on dark tiles.
+- Host frames rule the inset: `.plugin-icon-frame.has-image` sets `padding: 0; background: transparent` and paints the SVG edge-to-edge into the content box (border-box minus its 1px border, `object-fit: cover`): plugin detail 48×48/r11 → 46px slot, install preview 40×40/r9 → 38px, list row 36×36/r8 → 34px. Scale 43/46 gives disc 43.0 / 35.5 / 31.8px and a 2.5 / 2.2 / 2.1px gap to the outer square frame — the required 2–3px in all three.
+- Site card `.lp-icon` is 44px with 6px padding plus 1px border (30px image box, `object-fit: contain`): the same SVG renders a 28px disc with ~8px breathing room, still filling the tile visually.
+- The mark reads on both light and dark tiles because the dark disc is its own background; do not invert it with a media query (SVG in `<img>` follows the OS preference while the site theme is a manual toggle).
 - Dock icons are separate: rounded-tile design (`rx 3.9` tile + clipped mark).
