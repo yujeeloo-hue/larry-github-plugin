@@ -20,7 +20,7 @@ A zero-runtime-dependency Node.js ESM plugin that brings GitHub into **Larry Age
 
 ## Requirements
 
-- **Node.js 20+** (zero external runtime npm dependencies)
+- **Node.js 22+** (zero external runtime npm dependencies)
 - **Larry Agent** with Third Pane MCP Apps support
 - A GitHub OAuth App with **Enable Device Flow** checked (for the one-click sign-in path), or a Personal Access Token with `repo` and `read:org` scopes
 

@@ -11,10 +11,15 @@ const readJson = async (rel) => JSON.parse(await readFile(path.join(ROOT, rel), 
 
 const errors = [];
 const manifest = await readJson("plugin.json");
+const pkg = await readJson("package.json");
 const la = await readJson("la-plugin.json");
 const mcp = await readJson("mcp_config.json");
 
 /* ---------- manifests ---------- */
+const nodeRange = /^>=\s*(\d+)(?:\.\d+){0,2}$/.exec(String(pkg.engines?.node || "").trim());
+if (!nodeRange || Number(nodeRange[1]) < 22) {
+  errors.push(`package.json engines.node must require Node >=22.0.0 (got ${pkg.engines?.node})`);
+}
 if (!manifest.description?.trim()) errors.push("plugin.json description is empty");
 if (!/^[a-z0-9_-]+$/.test(manifest.name || "")) errors.push("plugin.json name must be a slug");
 if (Array.isArray(manifest.suggestedPrompts) && manifest.suggestedPrompts.length > 3) {

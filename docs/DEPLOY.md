@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js `>= 20.0.0` (zero external runtime dependencies)
+- Node.js `>= 22.0.0` (zero external runtime dependencies)
 - Larry Agent with Third Pane MCP Apps support
 
 ## Build & Verify
