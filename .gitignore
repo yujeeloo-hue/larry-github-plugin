@@ -16,3 +16,8 @@ demos/_tmp/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# C++ symbol index (local; do not commit)
+.jellybot/cpp-symbols.sqlite
+.jellybot/cpp-symbols.sqlite-wal
+.jellybot/cpp-symbols.sqlite-shm
