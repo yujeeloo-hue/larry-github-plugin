@@ -1,11 +1,15 @@
 // PanelService: builds the live data payloads behind the GitHub Third Pane.
 // Everything is derived from GitHub REST responses; nothing is mocked.
+// Insights are bucketed by UTC day for commits (commit_activity `days`).
+// Additions/deletions stay weekly: GitHub's stats endpoints only expose weekly
+// line counts, so daily buckets there would have to be invented.
 // Kept lean: state = profile + repos + org membership; runners / insights are
 // fetched on demand with bounded concurrency and client-side TTL caches.
 
 import { GitHubError } from "./githubClient.mjs";
 
-const WEEK_MS = 7 * 86400000;
+const DAY_MS = 86400000;
+const WEEK_MS = 7 * DAY_MS;
 const MAX_AGG_REPOS = 30;
 const MAX_REPO_RUNNER_FETCH = 60;
 
@@ -16,12 +20,16 @@ export class PanelService {
     this.logger = logger;
   }
 
-  static weekKey(ms) {
+  // UTC midnight of the calendar day containing `ms`.
+  static dayKey(ms) {
     const d = new Date(ms);
-    const utc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-    const day = new Date(utc).getUTCDay();
-    const diff = day === 0 ? -6 : 1 - day;
-    return utc + diff * 86400000;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+
+  // UTC midnight of the Sunday that starts the GitHub stats week containing `ms`.
+  static weekKey(ms) {
+    const day = PanelService.dayKey(ms);
+    return day - new Date(day).getUTCDay() * DAY_MS;
   }
 
   async _mapLimit(items, limit, fn) {
@@ -181,13 +189,25 @@ export class PanelService {
 
   async _aggregate(repos, periodDays) {
     const days = [30, 90, 180, 365].includes(Number(periodDays)) ? Number(periodDays) : 180;
+    const now = Date.now();
+    const endDay = PanelService.dayKey(now);
+    const startDay = endDay - (days - 1) * DAY_MS;
+    // Daily commit buckets (UTC days) — GitHub's commit_activity gives 7 daily
+    // counts per week, so this part is exact.
+    const byDay = new Map();
+    for (let i = 0; i < days; i++) {
+      const d = startDay + i * DAY_MS;
+      byDay.set(d, { dayStart: d, commits: 0 });
+    }
+    // Weekly buckets for additions/deletions, which GitHub only reports weekly
+    // (stats/contributors and stats/code_frequency have no daily granularity).
     const weekCount = Math.ceil(days / 7);
-    const currentWeek = PanelService.weekKey(Date.now());
+    const currentWeek = PanelService.weekKey(now);
     const startWeek = currentWeek - (weekCount - 1) * WEEK_MS;
     const byWeek = new Map();
     for (let i = 0; i < weekCount; i++) {
       const w = startWeek + i * WEEK_MS;
-      byWeek.set(w, { weekStart: w, commits: 0, ins: 0, del: 0 });
+      byWeek.set(w, { weekStart: w, ins: 0, del: 0 });
     }
 
     const totals = { commits: 0, additions: 0, deletions: 0 };
@@ -201,15 +221,22 @@ export class PanelService {
         this.client.getRepoContributors(repo.owner, repo.name),
         this.client.getRepoLanguages(repo.owner, repo.name),
       ]);
-      return { repo, activity, contributors, languages };
+      return { activity, contributors, languages };
     });
 
-    for (const { repo, activity, contributors, languages } of perRepo) {
+    for (const { activity, contributors, languages } of perRepo) {
       if (!activity && !contributors) { failedRepos++; continue; }
       if (activity) {
         for (const w of activity) {
-          const bucket = byWeek.get(PanelService.weekKey(w.weekStart));
-          if (bucket) bucket.commits += w.total;
+          if (!w.weekStart) continue;
+          const weekStartDay = PanelService.dayKey(w.weekStart);
+          const wd = Array.isArray(w.days) ? w.days : [];
+          for (let i = 0; i < 7; i++) {
+            const n = Number(wd[i] || 0);
+            if (!n) continue;
+            const bucket = byDay.get(weekStartDay + i * DAY_MS);
+            if (bucket) bucket.commits += n;
+          }
         }
       }
       if (contributors) {
@@ -239,9 +266,10 @@ export class PanelService {
       }
     }
 
-    const series = [...byWeek.values()].sort((a, b) => a.weekStart - b.weekStart);
-    for (const w of series) {
-      totals.commits += w.commits;
+    const series = [...byDay.values()].sort((a, b) => a.dayStart - b.dayStart);
+    const weekly = [...byWeek.values()].sort((a, b) => a.weekStart - b.weekStart);
+    for (const d of series) totals.commits += d.commits;
+    for (const w of weekly) {
       totals.additions += w.ins;
       totals.deletions += w.del;
     }
@@ -266,8 +294,8 @@ export class PanelService {
       scopeIds: repos.map((r) => r.id),
       repoCount: repos.length,
       periodDays: days,
-      weeks: series.length,
       series,
+      weekly,
       totals,
       contributors,
       contributorCount: contributors.length,

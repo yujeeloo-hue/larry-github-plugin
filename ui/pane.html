@@ -151,7 +151,6 @@ code{font-family:var(--font-mono);font-size:11px;background:var(--neutral-muted)
   .link-btn:hover{color:var(--accent); text-decoration:underline}
   .repo-row:hover{background:var(--row-hover)}
   .runner-main:hover{background:var(--row-hover)}
-  .hit:hover{fill:var(--neutral-muted)}
   .langbar span:hover{filter:brightness(1.12)}
 }
 .toolbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
@@ -296,6 +295,7 @@ code{font-family:var(--font-mono);font-size:11px;background:var(--neutral-muted)
 .bar-add{fill:var(--chart-add); opacity:.9}
 .bar-del{fill:var(--chart-del); opacity:.9}
 .hit{fill:transparent; cursor:default}
+.hover-col{fill:var(--neutral-muted); pointer-events:none}
 .legend{display:flex; align-items:center; gap:12px; font-size:11px; color:var(--fg-muted)}
 .lg{display:inline-flex; align-items:center; gap:5px}
 .lg i{width:8px; height:8px; border-radius:2px; display:inline-block}
@@ -474,20 +474,20 @@ const STR = {
     'ins.commits_sub': '近 {p} · {n} 个仓库',
     'ins.lines': '代码行',
     'ins.activity': '提交活动',
-    'ins.activity_meta': '近 {p} · {n} 周',
+    'ins.activity_meta': '近 {p} · 按天',
     'ins.diff': '代码增减',
+    'ins.diff_weekly': '按周统计',
     'ins.additions': '新增', 'ins.deletions': '删除',
     'ins.contributors_meta': '{n} 人',
     'ins.no_contributors': '该时间范围内没有贡献者数据',
     'ins.no_repos': '没有可统计的仓库',
     'ins.failed_note': '{n} 个仓库的统计暂不可用',
     'contrib.commits': '{n} 次提交',
-    'chart.commit_tip_title': '{date} 当周',
+    'chart.week_tip_title': '{date} 当周',
     'chart.commit_tip_count': '提交 {n}',
-    'chart.tip_delta': '+{add} / −{del}',
     'chart.diff_tip_add': '+{add} 新增',
     'chart.diff_tip_del': '−{del} 删除',
-    'chart.commit_aria': '每周提交数',
+    'chart.commit_aria': '每日提交数',
     'chart.diff_aria': '代码新增与删除',
     'month.short': '{m}月',
     'time.just_now': '刚刚',
@@ -597,8 +597,9 @@ const STR = {
     'ins.commits_sub.one': 'Last {p} · {n} repository',
     'ins.lines': 'lines of code',
     'ins.activity': 'Commit activity',
-    'ins.activity_meta': 'Last {p} · {n} weeks',
+    'ins.activity_meta': 'Last {p} · daily',
     'ins.diff': 'Additions & deletions',
+    'ins.diff_weekly': 'Weekly',
     'ins.additions': 'Additions', 'ins.deletions': 'Deletions',
     'ins.contributors_meta': '{n} contributors',
     'ins.contributors_meta.one': '{n} contributor',
@@ -607,12 +608,11 @@ const STR = {
     'ins.failed_note': 'Stats for {n} repositories are not ready yet',
     'contrib.commits': '{n} commits',
     'contrib.commits.one': '{n} commit',
-    'chart.commit_tip_title': 'Week of {date}',
+    'chart.week_tip_title': 'Week of {date}',
     'chart.commit_tip_count': '{n} commits',
-    'chart.tip_delta': '+{add} / −{del}',
     'chart.diff_tip_add': '+{add} added',
     'chart.diff_tip_del': '−{del} deleted',
-    'chart.commit_aria': 'Weekly commits',
+    'chart.commit_aria': 'Daily commits',
     'chart.diff_aria': 'Code additions and deletions',
     'month.short': '{m}',
     'time.just_now': 'just now',
@@ -645,8 +645,8 @@ function t(key, vars){
 }
 function tn(n, key, vars){ return t(key + (Number(n) === 1 ? '.one' : ''), Object.assign({ n }, vars || {})); }
 function L(v){ return (v && typeof v === 'object') ? ((state.lang in v) ? v[state.lang] : v.zh) : v; }
-function monthShort(d){ return state.lang === 'en' ? MONTHS_EN[d.getMonth()] : t('month.short', { m: d.getMonth() + 1 }); }
-function fmtDate(d){ return state.lang === 'en' ? (MONTHS_EN[d.getMonth()] + ' ' + d.getDate()) : ((d.getMonth() + 1) + '月' + d.getDate() + '日'); }
+function monthShort(d){ return state.lang === 'en' ? MONTHS_EN[d.getUTCMonth()] : t('month.short', { m: d.getUTCMonth() + 1 }); }
+function fmtDate(d){ return state.lang === 'en' ? (MONTHS_EN[d.getUTCMonth()] + ' ' + d.getUTCDate()) : ((d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'); }
 
 /* ---------- Constants ---------- */
 const LANG_COLORS = {
@@ -745,66 +745,85 @@ function niceMax(v){
 }
 
 /* ---------- Charts ---------- */
+let chartSeq = 0;
+const chartTips = new Map();
+function chartSvg(kind, W, H, ml, mt, iw, ih, g, tips, aria){
+  const id = kind + '-' + (++chartSeq);
+  chartTips.set(id, tips);
+  return '<svg class="chart" data-chart-id="' + id + '" data-ml="' + ml + '" data-mt="' + mt + '" data-iw="' + iw +
+    '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(aria) + '">' + g +
+    '<rect class="hit" x="' + ml + '" y="' + mt + '" width="' + iw + '" height="' + ih + '"/></svg>';
+}
+function monthAxis(series, slot, ml, y){
+  // Month labels at the first bucket and every month change, spaced so daily
+  // series (up to 365 slots) never collide.
+  const minGap = Math.max(1, Math.ceil(34 / slot));
+  let lastIdx = -1e9, out = '';
+  for (let i = 0; i < series.length - 1; i++){
+    const m = series[i].date.getUTCMonth();
+    const prev = i ? series[i - 1].date.getUTCMonth() : -1;
+    if (i > 0 && m === prev) continue;
+    if (i - lastIdx < minGap) continue;
+    const x = ml + i * slot + slot / 2;
+    out += '<text class="axis-text" x="' + x.toFixed(1) + '" y="' + y + '" text-anchor="middle">' + esc(monthShort(series[i].date)) + '</text>';
+    lastIdx = i;
+  }
+  return out;
+}
+function barWidth(slot){ return Math.max(1, Math.min(16, slot * 0.62)); }
 function buildCommitChart(series){
   const W = 640, H = 168, ml = 34, mr = 6, mt = 8, mb = 22;
   const iw = W - ml - mr, ih = H - mt - mb;
+  const n = Math.max(1, series.length);
   const max = niceMax(Math.max(1, ...series.map(d => d.commits)));
-  const slot = iw / series.length;
-  const bw = Math.max(3, Math.min(16, slot * 0.62));
+  const slot = iw / n;
+  const bw = barWidth(slot);
+  const rx = bw >= 3 ? 1 : 0;
   let g = '';
   [0, 0.5, 1].forEach(v => {
     const y = mt + ih - ih * v;
     g += '<line class="grid-line" x1="' + ml + '" y1="' + y.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + y.toFixed(1) + '"/>';
     g += '<text class="axis-text" x="' + (ml - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + fmt(Math.round(max * v)) + '</text>';
   });
+  g += '<rect class="hover-col" x="' + ml + '" y="' + mt + '" width="0" height="' + ih + '" style="display:none"/>';
   series.forEach((d, i) => {
+    if (!(d.commits > 0)) return;
     const h = d.commits / max * ih;
-    if (d.commits > 0){
-      const x = ml + i * slot + (slot - bw) / 2;
-      const y = mt + ih - h;
-      g += '<rect class="bar-commit" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="1"/>';
-    }
+    const x = ml + i * slot + (slot - bw) / 2;
+    const y = mt + ih - h;
+    g += '<rect class="bar-commit" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="' + rx + '"/>';
   });
-  let lastMonth = -1, lastIdx = -10;
-  series.forEach((d, i) => {
-    const m = d.date.getMonth();
-    if (m !== lastMonth && i - lastIdx >= 4 && i <= series.length - 2){
-      const x = ml + i * slot + slot / 2;
-      g += '<text class="axis-text" x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(monthShort(d.date)) + '</text>';
-      lastMonth = m; lastIdx = i;
-    }
-  });
-  series.forEach((d, i) => {
-    const tip = t('chart.commit_tip_title', { date: fmtDate(d.date) }) + '\n' + t('chart.commit_tip_count', { n: fmt(d.commits) }) + '\n' + t('chart.tip_delta', { add: fmt(d.ins), del: fmt(d.del) });
-    g += '<rect class="hit" x="' + (ml + i * slot).toFixed(1) + '" y="' + mt + '" width="' + slot.toFixed(1) + '" height="' + ih + '" data-tip="' + attr(tip) + '"/>';
-  });
-  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(t('chart.commit_aria')) + '">' + g + '</svg>';
+  g += monthAxis(series, slot, ml, H - 6);
+  const tips = series.map(d => fmtDate(d.date) + '\n' + t('chart.commit_tip_count', { n: fmt(d.commits) }));
+  return chartSvg('commit', W, H, ml, mt, iw, ih, g, tips, t('chart.commit_aria'));
 }
 function buildDiffChart(series){
   const W = 640, H = 168, ml = 42, mr = 6, mt = 8, mb = 22;
   const iw = W - ml - mr, ih = H - mt - mb;
   const half = ih / 2, mid = mt + half;
+  const n = Math.max(1, series.length);
   const max = niceMax(Math.max(1, ...series.flatMap(d => [d.ins, d.del])));
-  const slot = iw / series.length;
-  const bw = Math.max(3, Math.min(16, slot * 0.62));
+  const slot = iw / n;
+  const bw = barWidth(slot);
+  const rx = bw >= 3 ? 1 : 0;
   let g = '';
   [[mt, '+' + fmt(max)], [mid, '0'], [mt + ih, '−' + fmt(max)]].forEach(([y, tx]) => {
     g += '<line class="grid-line" x1="' + ml + '" y1="' + y.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + y.toFixed(1) + '"/>';
     g += '<text class="axis-text" x="' + (ml - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + tx + '</text>';
   });
   g += '<line class="zero-line" x1="' + ml + '" y1="' + mid.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + mid.toFixed(1) + '"/>';
+  g += '<rect class="hover-col" x="' + ml + '" y="' + mt + '" width="0" height="' + ih + '" style="display:none"/>';
   series.forEach((d, i) => {
     const x = ml + i * slot + (slot - bw) / 2;
     const ha = d.ins / max * half;
     const hd = d.del / max * half;
-    if (d.ins > 0) g += '<rect class="bar-add" x="' + x.toFixed(1) + '" y="' + (mid - ha).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, ha).toFixed(1) + '" rx="1"/>';
-    if (d.del > 0) g += '<rect class="bar-del" x="' + x.toFixed(1) + '" y="' + mid.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, hd).toFixed(1) + '" rx="1"/>';
+    if (d.ins > 0) g += '<rect class="bar-add" x="' + x.toFixed(1) + '" y="' + (mid - ha).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, ha).toFixed(1) + '" rx="' + rx + '"/>';
+    if (d.del > 0) g += '<rect class="bar-del" x="' + x.toFixed(1) + '" y="' + mid.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, hd).toFixed(1) + '" rx="' + rx + '"/>';
   });
-  series.forEach((d, i) => {
-    const tip = t('chart.commit_tip_title', { date: fmtDate(d.date) }) + '\n' + t('chart.diff_tip_add', { add: fmt(d.ins) }) + '\n' + t('chart.diff_tip_del', { del: fmt(d.del) });
-    g += '<rect class="hit" x="' + (ml + i * slot).toFixed(1) + '" y="' + mt + '" width="' + slot.toFixed(1) + '" height="' + ih + '" data-tip="' + attr(tip) + '"/>';
-  });
-  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(t('chart.diff_aria')) + '">' + g + '</svg>';
+  g += monthAxis(series, slot, ml, H - 6);
+  const tips = series.map(d => t('chart.week_tip_title', { date: fmtDate(d.date) }) + '\n' +
+    t('chart.diff_tip_add', { add: fmt(d.ins) }) + '\n' + t('chart.diff_tip_del', { del: fmt(d.del) }));
+  return chartSvg('diff', W, H, ml, mt, iw, ih, g, tips, t('chart.diff_aria'));
 }
 function sparkSvg(values){
   const W = 72, H = 20, n = values.length;
@@ -1452,7 +1471,8 @@ function renderInsights(){
   const s = state.insights;
   if (!s) return head;
   if (!s.repoCount) return head + '<div class="box"><div class="empty">' + icon('graph', 24) + '<p>' + t('ins.no_repos') + '</p></div></div>';
-  const series = (s.series || []).map(w => ({ date: new Date(w.weekStart), commits: w.commits, ins: w.ins, del: w.del }));
+  const series = (s.series || []).map(d => ({ date: new Date(d.dayStart), commits: d.commits }));
+  const diffSeries = (s.weekly || []).map(w => ({ date: new Date(w.weekStart), ins: w.ins, del: w.del }));
   const periodText = periodLabel(s.periodDays);
   const top = s.contributors && s.contributors[0];
   return head +
@@ -1464,13 +1484,14 @@ function renderInsights(){
       tileHtml({ icon:'people', label:t('tile.contributors'), value:String(s.contributorCount || 0), sub: top ? top.login : '' }) +
     '</div>' +
     '<div class="card">' +
-      '<div class="card-head"><span class="card-title">' + t('ins.activity') + '</span><span class="card-meta">' + t('ins.activity_meta', { p: periodText, n: s.weeks }) + '</span></div>' +
+      '<div class="card-head"><span class="card-title">' + t('ins.activity') + '</span><span class="card-meta">' + t('ins.activity_meta', { p: periodText }) + '</span></div>' +
       buildCommitChart(series) +
     '</div>' +
     '<div class="card">' +
       '<div class="card-head"><span class="card-title">' + t('ins.diff') + '</span>' +
-        '<span class="legend"><span class="lg"><i style="background:var(--chart-add)"></i>' + t('ins.additions') + '</span><span class="lg"><i style="background:var(--chart-del)"></i>' + t('ins.deletions') + '</span></span></div>' +
-      buildDiffChart(series) +
+        '<span class="legend"><span class="lg">' + t('ins.diff_weekly') + '</span>' +
+          '<span class="lg"><i style="background:var(--chart-add)"></i>' + t('ins.additions') + '</span><span class="lg"><i style="background:var(--chart-del)"></i>' + t('ins.deletions') + '</span></span></div>' +
+      buildDiffChart(diffSeries) +
     '</div>' +
     '<div class="card">' +
       '<div class="card-head"><span class="card-title">' + t('card.languages') + '</span><span class="card-meta">' + tn((s.languages || []).length, 'card.languages_meta') + '</span></div>' +
@@ -1489,7 +1510,10 @@ function renderView(){
 }
 
 /* ---------- Render root ---------- */
-function hideTip(){ const tip = document.getElementById('tip'); if (tip) tip.classList.remove('show'); }
+function hideTip(){
+  const tip = document.getElementById('tip'); if (tip) tip.classList.remove('show');
+  document.querySelectorAll('svg.chart[data-tip-i]').forEach(clearChartHover);
+}
 function render(opts){
   opts = (opts && typeof opts === 'object') ? opts : {};
   const app = document.getElementById('app');
@@ -1499,6 +1523,7 @@ function render(opts){
   document.documentElement.dataset.lang = state.lang;
   document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
   document.title = 'GitHub · Larry Agent';
+  chartTips.clear(); chartSeq = 0;
   let html;
   if (state.mode === 'loading') html = renderLoading();
   else if (state.mode === 'signed_in') html = renderShell();
@@ -1528,13 +1553,12 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
-function showTip(el){
+function placeTip(text, r){
   const tip = document.getElementById('tip');
-  const lines = String(el.getAttribute('data-tip') || '').split('\n');
-  if (!lines.length) return;
+  const lines = String(text || '').split('\n');
+  if (!lines.length || !lines[0]) return;
   tip.innerHTML = lines.map((l, i) => '<div' + (i === 0 ? '' : ' style="font-weight:400"') + '>' + esc(l) + '</div>').join('');
   tip.classList.add('show');
-  const r = el.getBoundingClientRect();
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   let left = r.left + r.width / 2 - tw / 2;
   left = Math.max(6, Math.min(window.innerWidth - tw - 6, left));
@@ -1542,6 +1566,49 @@ function showTip(el){
   if (top < 4) top = r.bottom + 8;
   tip.style.left = Math.round(left) + 'px';
   tip.style.top = Math.round(top) + 'px';
+}
+function showTip(el){ placeTip(el.getAttribute('data-tip'), el.getBoundingClientRect()); }
+function clearChartHover(svg){
+  if (!svg) return;
+  svg.removeAttribute('data-tip-i');
+  const col = svg.querySelector('.hover-col');
+  if (col) col.style.display = 'none';
+}
+// Charts have one hit rect for the whole plot (dense daily bars are only ~1px
+// wide in the 640-unit viewBox); the hovered bucket is derived from the pointer x.
+function chartIndexAt(svg, clientX){
+  const tips = chartTips.get(svg.getAttribute('data-chart-id') || '');
+  if (!tips || !tips.length) return -1;
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const vw = vb && vb.width ? vb.width : r.width;
+  if (!r.width || !vw) return -1;
+  const ml = Number(svg.getAttribute('data-ml') || 0);
+  const iw = Number(svg.getAttribute('data-iw') || 0);
+  const x = (clientX - r.left) / r.width * vw;
+  if (!(iw > 0) || x < ml || x > ml + iw) return -1;
+  return Math.max(0, Math.min(tips.length - 1, Math.floor((x - ml) / iw * tips.length)));
+}
+function showChartTip(svg, clientX){
+  const idx = chartIndexAt(svg, clientX);
+  if (idx < 0){ clearChartHover(svg); return; }
+  const key = String(idx);
+  if (svg.getAttribute('data-tip-i') === key) return;
+  const tips = chartTips.get(svg.getAttribute('data-chart-id') || '');
+  if (!tips || !tips[idx]) return;
+  svg.setAttribute('data-tip-i', key);
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const scale = r.width / (vb && vb.width ? vb.width : r.width);
+  const ml = Number(svg.getAttribute('data-ml') || 0);
+  const mt = Number(svg.getAttribute('data-mt') || 0);
+  const iw = Number(svg.getAttribute('data-iw') || 0);
+  const slot = iw / Math.max(1, tips.length);
+  const col = svg.querySelector('.hover-col');
+  if (col){ col.setAttribute('x', (ml + idx * slot).toFixed(1)); col.setAttribute('width', slot.toFixed(1)); col.style.display = ''; }
+  const cx = r.left + (ml + (idx + 0.5) * slot) * scale;
+  const top = r.top + mt * scale;
+  placeTip(tips[idx], { left: cx, width: 0, top, bottom: top });
 }
 
 /* ---------- Actions ---------- */
@@ -1675,11 +1742,17 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'patInput'){ e.preventDefault(); void patConnect(); }
   else if (e.target.id === 'clientIdInput'){ e.preventDefault(); void handleAction('clientid-continue', e.target); }
 });
+document.addEventListener('mousemove', e => {
+  const svg = e.target && e.target.closest ? e.target.closest('svg.chart[data-chart-id]') : null;
+  if (svg) showChartTip(svg, e.clientX);
+});
 document.addEventListener('mouseover', e => {
   const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
   if (el) showTip(el);
 });
 document.addEventListener('mouseout', e => {
+  const svg = e.target && e.target.closest ? e.target.closest('svg.chart[data-chart-id]') : null;
+  if (svg && (!e.relatedTarget || !svg.contains(e.relatedTarget))){ clearChartHover(svg); hideTip(); }
   const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
   if (el) hideTip();
 });

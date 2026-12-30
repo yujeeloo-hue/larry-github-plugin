@@ -262,9 +262,24 @@ test("normalizeRepo / normalizeRunner produce stable view models", () => {
   assert.equal(runner.scopeKey, "acme");
 });
 
-test("PanelService aggregates commit activity, contributors and languages over the window", async () => {
-  const now = Date.now();
-  const wk = (n) => Math.floor((now - n * 7 * 86400000) / 1000);
+test("PanelService aggregates commits into UTC daily buckets and additions/deletions by week", async () => {
+  const DAY = 86400000;
+  const dayKey = (ms) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  const today = dayKey(Date.now());
+  const dayStart = (n) => today - n * DAY;
+  const sundayOf = (ms) => ms - new Date(ms).getUTCDay() * DAY;
+  const dow = (ms) => new Date(ms).getUTCDay();
+  // Two days in the same GitHub week inside the 30-day window, one far outside.
+  const inDayA = dayStart(2);
+  const weekA = sundayOf(inDayA);
+  const inDayB = weekA + ((dow(inDayA) + 1) % 7) * DAY;
+  const oldDay = dayStart(40);
+  const weekOld = sundayOf(oldDay);
+  const daysA = new Array(7).fill(0);
+  daysA[dow(inDayA)] = 2;
+  daysA[dow(inDayB)] = 3;
+  const daysOld = new Array(7).fill(0);
+  daysOld[dow(oldDay)] = 99;
   const client = {
     _cache: new Map(),
     clearCachePrefix() {},
@@ -274,22 +289,36 @@ test("PanelService aggregates commit activity, contributors and languages over t
     },
     async getRepoCommitActivity() {
       return [
-        { weekStart: wk(2) * 1000, total: 3, days: [0, 0, 0, 0, 0, 0, 0] },
-        { weekStart: wk(40) * 1000, total: 99, days: [0, 0, 0, 0, 0, 0, 0] },
+        { weekStart: weekA, total: 5, days: daysA },
+        { weekStart: weekOld, total: 99, days: daysOld },
       ];
     },
     async getRepoContributors() {
-      return [{ login: "alice", avatarUrl: "", total: 4, weeks: [{ w: wk(2) * 1000, a: 10, d: 4, c: 3 }, { w: wk(40) * 1000, a: 900, d: 100, c: 99 }] }];
+      return [{ login: "alice", avatarUrl: "", total: 5, weeks: [{ w: weekA, a: 10, d: 4, c: 5 }, { w: weekOld, a: 900, d: 100, c: 99 }] }];
     },
     async getRepoLanguages() { return { TypeScript: 75, CSS: 25 }; },
   };
   const panel = new PanelService({ auth: { store: { isSignedIn: () => true } }, client, logger: null });
   const stats = await panel.getInsights({ repoIds: ["1"], periodDays: 30 });
   assert.equal(stats.repoCount, 1);
-  assert.equal(stats.totals.commits, 3);
+  assert.equal(stats.periodDays, 30);
+  assert.equal(stats.series.length, 30);
+  assert.equal(stats.series[0].dayStart, dayStart(29));
+  assert.equal(stats.series[29].dayStart, today);
+  assert.ok(stats.series.every((d) => Object.keys(d).sort().join(",") === "commits,dayStart"), "series only carries exact per-day commits");
+  const byDay = new Map(stats.series.map((d) => [d.dayStart, d]));
+  assert.deepEqual(byDay.get(inDayA), { dayStart: inDayA, commits: 2 });
+  assert.deepEqual(byDay.get(inDayB), { dayStart: inDayB, commits: 3 });
+  assert.equal(stats.series.reduce((s, d) => s + d.commits, 0), 5, "the week outside the 30-day window must be ignored");
+  assert.equal(stats.totals.commits, 5);
+  assert.equal(stats.weekly.length, 5);
+  assert.equal(stats.weekly.reduce((s, w) => s + w.ins, 0), 10);
+  assert.equal(stats.weekly.reduce((s, w) => s + w.del, 0), 4);
+  assert.ok(stats.weekly.some((w) => w.weekStart === weekA && w.ins === 10 && w.del === 4));
   assert.equal(stats.totals.additions, 10);
   assert.equal(stats.totals.deletions, 4);
   assert.equal(stats.contributors[0].login, "alice");
+  assert.equal(stats.contributors[0].commits, 5);
   assert.equal(stats.languages[0].name, "TypeScript");
   assert.equal(stats.languages[0].pct, 75);
 });

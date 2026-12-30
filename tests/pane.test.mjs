@@ -154,3 +154,56 @@ test("pane: avatars render the real GitHub avatar with an initials fallback", ()
   assert.equal(safeAvatarUrl("//avatars.githubusercontent.com/u/1"), "");
   assert.equal(safeAvatarUrl(real), real);
 });
+
+test("pane charts: daily series render per-day bars, month labels and one hover overlay", () => {
+  const start = script.indexOf("/* ---------- Charts ---------- */");
+  const end = script.indexOf("function sparkSvg(", start);
+  assert.ok(start > 0 && end > start, "charts section not found");
+  const section = script.slice(start, end);
+  const build = new Function(
+    "t", "fmt", "esc", "attr", "niceMax", "monthShort", "fmtDate",
+    `${section}\nreturn { buildCommitChart, buildDiffChart, chartTips };`,
+  );
+  const t = (k, vars) => k + (vars ? " " + Object.entries(vars).map(([a, b]) => a + "=" + b).join(" ") : "");
+  const fmt = (n) => String(n);
+  const esc = (s) => String(s);
+  const attr = (s) => String(s);
+  const niceMax = (v) => Math.max(1, v);
+  const monthShort = (d) => "M" + (d.getUTCMonth() + 1);
+  const fmtDate = (d) => d.toISOString().slice(0, 10);
+  const { buildCommitChart, buildDiffChart, chartTips } = build(t, fmt, esc, attr, niceMax, monthShort, fmtDate);
+  const day = (i) => new Date(Date.UTC(2026, 0, 1) + i * 86400000);
+
+  const daily = Array.from({ length: 365 }, (_, i) => ({ date: day(i), commits: i % 7 === 0 ? 3 : 0 }));
+  const svg = buildCommitChart(daily);
+  assert.match(svg, /aria-label="chart\.commit_aria"/);
+  assert.match(svg, /data-chart-id="commit-1"/);
+  assert.equal((svg.match(/class="bar-commit"/g) || []).length, 53);
+  assert.equal((svg.match(/class="hit"/g) || []).length, 1, "dense charts use one hover overlay, not one hit rect per day");
+  assert.equal((svg.match(/class="hover-col"/g) || []).length, 1);
+  const widths = [...svg.matchAll(/class="bar-commit"[^>]*width="([\d.]+)"/g)].map((m) => Number(m[1]));
+  assert.equal(widths.length, 53);
+  assert.ok(widths.every((w) => w > 0 && w < 2), "365 daily bars stay inside their ~1.6px slots");
+  const labels = [...svg.matchAll(/text-anchor="middle">([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(labels, ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"]);
+  const tips = chartTips.get("commit-1");
+  assert.equal(tips.length, 365);
+  assert.equal(tips[0].split("\n").length, 2, "daily commit tooltips carry only exact per-day commits");
+  assert.equal(tips[0].split("\n")[0], "2026-01-01");
+  assert.match(tips[0], /chart\.commit_tip_count n=3/);
+
+  buildCommitChart(daily.slice(0, 30));
+  assert.equal(chartTips.get("commit-2").length, 30);
+
+  const weekly = Array.from({ length: 26 }, (_, i) => ({ date: new Date(Date.UTC(2025, 6, 6) + i * 7 * 86400000), ins: 5, del: 2 }));
+  const weeklySvg = buildDiffChart(weekly);
+  assert.match(weeklySvg, /data-chart-id="diff-3"/);
+  assert.equal((weeklySvg.match(/class="bar-add"/g) || []).length, 26);
+  assert.equal(chartTips.get("diff-3").length, 26);
+  assert.match(chartTips.get("diff-3")[0], /^chart\.week_tip_title date=/);
+});
+
+test("pane: chart date helpers format UTC calendar days", () => {
+  assert.match(script, /function monthShort\(d\)\{[^\n]*getUTCMonth\(\)/);
+  assert.match(script, /function fmtDate\(d\)\{[^\n]*getUTCDate\(\)/);
+});

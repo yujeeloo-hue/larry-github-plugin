@@ -8,7 +8,7 @@ A zero-runtime-dependency Node.js ESM plugin that brings GitHub into **Larry Age
   - Primer design tokens with Light & Dark themes that follow the host context, bilingual (`zh` / `en`) copy, and Octicons only (no external CDN, no remote fonts).
   - **Repositories**: search, visibility filter, sort, repository detail with language breakdown and attached Actions runners.
   - **Actions Runners**: org and repo scoped runners with online / offline / busy status, labels, runner group, version and the latest job, plus scope filter and summary tiles.
-  - **Code Stats**: commit activity chart, additions / deletions chart, language composition and contributor leaderboard over 30 days / 90 days / 6 months / 1 year, aggregated across the repositories you pick.
+  - **Code Stats**: daily commit activity chart (UTC days), weekly additions / deletions chart (GitHub's stats API only exposes weekly line counts), language composition and contributor leaderboard over 30 days / 90 days / 6 months / 1 year, aggregated across the repositories you pick.
   - Real GitHub avatars (with an initials fallback) loaded through the host's strict MCP App CSP.
 - **Two Sign-In Methods, Nothing Bundled**
   - **OAuth Device Flow** with your own OAuth App Client ID (entered in the pane, or supplied via the host environment `GITHUB_OAUTH_CLIENT_ID`). No client secret is involved.

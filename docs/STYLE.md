@@ -22,3 +22,6 @@
 - Site card `.lp-icon` is 44px with 6px padding plus 1px border (30px image box, `object-fit: contain`): the same SVG renders a 28px disc with ~8px breathing room, still filling the tile visually.
 - The mark reads on both light and dark tiles because the dark disc is its own background; do not invert it with a media query (SVG in `<img>` follows the OS preference while the site theme is a manual toggle).
 - Dock icons are separate: rounded-tile design (`rx 3.9` tile + clipped mark).
+
+## Insights
+- Commit activity is bucketed by UTC day (REST `commit_activity` `days`), additions/deletions stay weekly because GitHub only reports weekly line counts (`按周统计` / `Weekly` in the diff card legend) — never invent a daily split of weekly line counts. Chart dates format in UTC, and dense daily series use a single hover overlay that derives the hovered day from pointer x instead of per-day hit rects.
